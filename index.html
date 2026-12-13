@@ -963,33 +963,21 @@
 
   function findScrollableDialogBox() {
     const dialogs = Array.from(document.querySelectorAll('[role="dialog"]'));
-    for (const dlg of dialogs) {
-      const candidates = [dlg, ...Array.from(dlg.querySelectorAll('div'))];
-      for (const el of candidates) {
-        const style = getComputedStyle(el);
-        if ((style.overflowY === 'auto' || style.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 40) {
-          return el;
-        }
-      }
-    }
-    return null;
-  }
-
-  // 強化版 @帳號 擷取：支援單行/多行 User-Name、認證徽章旁帳號與主頁連結
+  // 強化版 @帳號 擷取：支援 /username、/username/status/... 連結與行內 @handle 文字
   function extractHandleFromContainer(el) {
     const userNameBox = el.querySelector('[data-testid="User-Name"], [data-testid="UserName"]') || el;
 
-    // 1. 先從使用者名稱區塊內的連結找 /username
+    // 1. 從使用者名稱區塊或文章內的個人連結（含 /username 與 /username/status/...）提取第一段路徑
     const links = Array.from(userNameBox.querySelectorAll('a[href^="/"]'));
     for (const a of links) {
       const href = (a.getAttribute('href') || '').split('?')[0];
-      const m = href.match(/^\\/([A-Za-z0-9_]{1,30})$/);
+      const m = href.match(/^\\/([A-Za-z0-9_]{1,30})(?:\\/|$)/);
       if (m && !reservedPaths.has(m[1].toLowerCase())) {
         return '@' + m[1];
       }
     }
 
-    // 2. 再從文字節點比對 @username（支援前後有空白或點號分隔）
+    // 2. 從文字節點比對 @username（支援前後有空白或點號分隔）
     const spans = Array.from(userNameBox.querySelectorAll('span, div'));
     for (const s of spans) {
       const txt = (s.textContent || '').trim();
@@ -999,11 +987,11 @@
       }
     }
 
-    // 3. 退回整個區塊內的個人主頁連結
+    // 3. 退回整個區塊內的任一使用者連結（例如時間連結 /username/status/123）
     const allLinks = Array.from(el.querySelectorAll('a[href^="/"]'));
     for (const a of allLinks) {
       const href = (a.getAttribute('href') || '').split('?')[0];
-      const m = href.match(/^\\/([A-Za-z0-9_]{1,30})$/);
+      const m = href.match(/^\\/([A-Za-z0-9_]{1,30})(?:\\/|$)/);
       if (m && !reservedPaths.has(m[1].toLowerCase())) {
         return '@' + m[1];
       }
@@ -1026,7 +1014,10 @@
     if (detectedMode === 'replies') {
       // 僅掃描主時間軸內的推文回覆，避免抓到右側欄「相關人士」
       const primaryCol = document.querySelector('[data-testid="primaryColumn"]') || document;
-      primaryCol.querySelectorAll('article[data-testid="tweet"], article[role="article"]').forEach((article) => {
+      primaryCol.querySelectorAll('article[data-testid="tweet"], article[role="article"], [data-testid="cellInnerDiv"]').forEach((node) => {
+        const article = node.matches('article') ? node : node.querySelector('article');
+        if (!article) return;
+
         // 判斷是否為原主推文（其時間連結直接指向目標推文 ID）
         const timeLink = article.querySelector('time')?.closest('a');
         const timeHref = timeLink ? (timeLink.getAttribute('href') || '') : '';
@@ -1092,6 +1083,15 @@
 
   console.log('🚀 開始擷取 X 互動名單，偵測模式：' + detectedMode + '（排除主辦：' + config.hostHandle + '）');
 
+  // 先捲回最頂端，避免頁面已捲到底部導致虛擬清單漏掉前面的回覆
+  const initialDialogBox = findScrollableDialogBox();
+  if (initialDialogBox) {
+    initialDialogBox.scrollTo(0, 0);
+  } else {
+    window.scrollTo(0, 0);
+  }
+  await sleep(600);
+
   let idleRounds = 0;
   let lastCount = 0;
   for (let i = 0; i < config.maxScrolls; i++) {
@@ -1099,7 +1099,7 @@
     scanVisibleItems();
     if (collected.size === lastCount) {
       idleRounds++;
-      if (idleRounds >= 3 && collected.size > 0) break;
+      if (idleRounds >= 4 && collected.size > 0) break;
     } else {
       idleRounds = 0;
       lastCount = collected.size;
@@ -1107,9 +1107,9 @@
 
     const scrollBox = findScrollableDialogBox();
     if (scrollBox) {
-      scrollBox.scrollBy(0, 750);
+      scrollBox.scrollBy(0, 520);
     } else {
-      window.scrollBy(0, window.innerHeight * 0.85);
+      window.scrollBy(0, Math.max(420, window.innerHeight * 0.65));
     }
     await sleep(config.scrollDelayMs);
   }
