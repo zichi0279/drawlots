@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>志強的抽獎大球池 ⋮ Twitter 抽獎機 ⋮ - Paint</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;500;700;900&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --coral: #FB9966;
+      --coral-hover: #FFAD80;
+      --teal: #00AA90;
+      --teal-dark: #007E7A;
+      --cobalt: #005CAF;
+      --cobalt-deep: #00478A;
+      --cobalt-panel: rgba(0, 82, 160, 0.88);
+      --glass-teal: rgba(14, 152, 146, 0.72);
+      --cream-text: #F4F9FC;
+      --muted-cyan: #9EE8E5;
+      --border-coral: #FB9966;
+      --border-cyan: #38D9C6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      color: var(--cream-text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      /* Dreamcore Poolcore Deep Underwater Tile Grid */
+      background-color: #145369;
+      background-image:
+        radial-gradient(circle at 18% 22%, rgba(0, 170, 144, 0.38) 0%, transparent 45%),
+        radial-gradient(circle at 82% 75%, rgba(0, 92, 175, 0.5) 0%, transparent 50%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+        linear-gradient(135deg, #276E7D 0%, #154B66 50%, #0E3752 100%);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px, 100% 100%;
+    }
+
+    .font-pixel {
+      font-family: 'DotGothic16', 'VT323', monospace;
+      letter-spacing: 0.05em;
+    }
+
+    /* Blurred Underwater Ball-Pit Orbs in Background */
+    .pool-orb {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      filter: blur(2px);
+      animation: underwaterFloat 9s ease-in-out infinite;
+    }
+    @keyframes underwaterFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-18px) scale(1.03); }
+    }
+
+    /* Main Paint Window Shell (Translucent Glass Style) */
+    .paint-window {
+      background: linear-gradient(180deg, rgba(16, 143, 152, 0.56) 0%, rgba(18, 164, 142, 0.56) 55%, rgba(25, 175, 134, 0.6) 100%);
+      backdrop-filter: blur(14px) saturate(135%);
+      -webkit-backdrop-filter: blur(14px) saturate(135%);
+      border: 2px solid var(--coral);
+      box-shadow:
+        0 0 0 1px rgba(0, 40, 70, 0.55),
+        0 18px 50px rgba(3, 25, 45, 0.58),
+        inset 0 0 24px rgba(56, 217, 198, 0.25);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    /* Coral Classic Paint Titlebar */
+    .paint-titlebar {
+      background: linear-gradient(90deg, rgba(251, 153, 102, 0.94) 0%, rgba(247, 141, 86, 0.94) 100%);
+      backdrop-filter: blur(8px);
+      color: #132A46;
+      padding: 6px 10px;
+      border-bottom: 2px solid #C86432;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .paint-win-ctrl {
+      width: 22px;
+      height: 20px;
+      background: #E8EFF5;
+      border: 1.5px solid #1E3A5F;
+      box-shadow: inset -1px -1px 0 #94A3B8, inset 1px 1px 0 #FFFFFF;
+      color: #132A46;
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .paint-win-ctrl:active {
+      box-shadow: inset 1px 1px 0 #64748B;
+    }
+
+    /* Top Folder Tabs Bar */
+    .paint-tabs-bar {
+      background: rgba(11, 118, 132, 0.48);
+      backdrop-filter: blur(10px);
+      border-bottom: 1.5px solid rgba(251, 153, 102, 0.65);
+      padding: 6px 12px 0 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .paint-tab {
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border: 1.5px solid rgba(56, 217, 198, 0.55);
+      border-bottom: none;
+      border-radius: 4px 4px 0 0;
+      background: rgba(0, 78, 148, 0.72);
+      color: #CBEBF2;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .paint-tab:hover {
+      background: rgba(0, 98, 180, 0.9);
+      color: #FFFFFF;
+    }
+    .paint-tab.active {
+      background: #FB9966;
+      color: #132A46;
+      border-color: #FB9966;
+    }
+
+    /* Deep Cobalt Inner Panels (Translucent Glass Style) */
+    .cobalt-card {
+      background: rgba(0, 76, 150, 0.54);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(94, 224, 212, 0.45);
+      border-radius: 6px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .cobalt-card-coral {
+      background: rgba(0, 76, 150, 0.68);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(251, 153, 102, 0.9);
+      border-radius: 6px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 14px rgba(251, 153, 102, 0.25);
+    }
+
+    .teal-subframe {
+      background: rgba(10, 128, 124, 0.24);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(251, 153, 102, 0.5);
+      border-radius: 6px;
+    }
+
+    /* Crisp Retro Action Buttons */
+    .pool-btn-coral {
+      background: #FB9966;
+      color: #132A46;
+      border: 1px solid #FFD1B8;
+      border-radius: 4px;
+      font-weight: 700;
+      box-shadow: 0 2px 0 #9E471E;
+      transition: all 0.12s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .pool-btn-coral:hover:not(:disabled) {
+      background: #FFAE82;
+      transform: translateY(-1px);
+    }
+    .pool-btn-coral:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: 0 0 0 #9E471E;
+    }
+
+    .pool-btn-teal {
+      background: #00AA90;
+      color: #FFFFFF;
+      border: 1px solid #72F2DF;
+      border-radius: 4px;
+      font-weight: 700;
+      box-shadow: 0 2px 0 #005B4D;
+      transition: all 0.12s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .pool-btn-teal:hover:not(:disabled) {
+      background: #00C4A7;
+      transform: translateY(-1px);
+    }
+    .pool-btn-teal:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: 0 0 0 #005B4D;
+    }
+
+    .pool-btn-cobalt {
+      background: #005CAF;
+      color: #E2F4FF;
+      border: 1px solid rgba(92, 200, 255, 0.65);
+      border-radius: 4px;
+      font-weight: 700;
+      box-shadow: 0 2px 0 #003161;
+      transition: all 0.12s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .pool-btn-cobalt:hover:not(:disabled) {
+      background: #0B70C9;
+      color: #FFFFFF;
+    }
+    .pool-btn-cobalt:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: 0 0 0 #003161;
+    }
+
+    /* Dark Cobalt Inputs */
+    .pool-input {
+      background: rgba(0, 48, 96, 0.58);
+      backdrop-filter: blur(6px);
+      border: 1.5px solid rgba(94, 224, 212, 0.5);
+      color: #F0F9FF;
+      border-radius: 4px;
+    }
+    .pool-input:focus {
+      outline: none;
+      border-color: #FB9966;
+      box-shadow: 0 0 0 2px rgba(251, 153, 102, 0.25);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 48, 96, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #FB9966;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00AA90;
+    }
+
+    /* ==================== REFINED DRAW ANIMATIONS ==================== */
+    /* 1. Wheel Glow */
+    .wheel-halo {
+      box-shadow:
+        0 0 0 6px #00478A,
+        0 0 0 9px #FB9966,
+        0 0 32px rgba(0, 170, 144, 0.55);
+    }
+    /* 2. Lucky Omikuji Tube Shake & Fortune Stick Rise Animation */
+    @keyframes tubeShake {
+      0%, 100% { transform: rotate(0deg) translate(0, 0); }
+      20% { transform: rotate(-9deg) translate(-4px, -2px); }
+      40% { transform: rotate(9deg) translate(4px, -3px); }
+      60% { transform: rotate(-7deg) translate(-3px, 1px); }
+      80% { transform: rotate(7deg) translate(3px, -2px); }
+    }
+    .cookie-wobble {
+      animation: tubeShake 0.48s ease-in-out infinite;
+    }
+    .cookie-left-half, .cookie-right-half {
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-origin: center center;
+    }
+    .cookie-cracked .cookie-left-half {
+      transform: translateY(-10px) rotate(-4deg);
+    }
+    .cookie-cracked .cookie-right-half {
+      transform: translateY(4px);
+    }
+    @keyframes slipPopOut {
+      0% { transform: translateY(28px) scale(0.88); opacity: 0; }
+      70% { transform: translateY(-6px) scale(1.03); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .fortune-slip-emerge {
+      animation: slipPopOut 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 3. Ichiban Kuji Horizontal Pull-Tab Ticket */
+    .kuji-ticket {
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+    .kuji-ticket:hover:not(.torn) {
+      transform: translateY(-2px);
+    }
+    .kuji-outer-sleeve {
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+    }
+    .kuji-ticket.torn .kuji-outer-sleeve {
+      transform: translateX(78%) rotate(3deg);
+      opacity: 0.18;
+      pointer-events: none;
+    }
+    .kuji-winner-reveal {
+      opacity: 0;
+      transform: scale(0.95);
+      transition: opacity 0.4s ease 0.15s, transform 0.4s ease 0.15s;
+    }
+    .kuji-ticket.torn .kuji-winner-reveal {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* 4. Geometric Box Gachapon Machine */
+    @keyframes ballChurn {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(-6px, -11px) rotate(-20deg); }
+      50% { transform: translate(8px, -14px) rotate(24deg); }
+      75% { transform: translate(-4px, -6px) rotate(-12deg); }
+    }
+    .churning-ball {
+      animation: ballChurn 0.32s ease-in-out infinite;
+    }
+    @keyframes leverPull {
+      0% { transform: rotate(0deg); }
+      45% { transform: rotate(42deg); }
+      100% { transform: rotate(0deg); }
+    }
+    .pulling-lever {
+      transform-origin: bottom center;
+      animation: leverPull 0.65s ease-in-out 2;
+    }
+    @keyframes reelSpin {
+      0% { background-position-y: 0px; }
+      100% { background-position-y: 120px; }
+    }
+    .spinning-reel {
+      animation: reelSpin 0.25s linear infinite;
+    }
+    @keyframes capsulePopOut {
+      0% { transform: scale(0.3) rotate(-45deg); opacity: 0; }
+      65% { transform: scale(1.08) rotate(12deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .capsule-dropped {
+      animation: capsulePopOut 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Modal Pop */
+    @keyframes modalAppear {
+      0% { transform: scale(0.85) translateY(12px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .animate-modal {
+      animation: modalAppear 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+  </style>
+</head>
+<body class="py-3 sm:py-6 px-2 sm:px-5">
+
+  <!-- Blurred Poolcore Floating Orbs -->
+  <div class="pool-orb" style="width:140px;height:140px;background:radial-gradient(circle at 30% 30%, #FB9966, #9E471E);top:12%;left:4%;opacity:0.42;animation-delay:0s;"></div>
+  <div class="pool-orb" style="width:110px;height:110px;background:radial-gradient(circle at 30% 30%, #00AA90, #004D40);bottom:14%;left:11%;opacity:0.48;animation-delay:2s;"></div>
+  <div class="pool-orb" style="width:160px;height:160px;background:radial-gradient(circle at 30% 30%, #4CC9F0, #005CAF);top:24%;right:5%;opacity:0.38;animation-delay:1.2s;"></div>
+  <div class="pool-orb" style="width:95px;height:95px;background:radial-gradient(circle at 30% 30%, #FFE66D, #D97706);bottom:18%;right:14%;opacity:0.35;animation-delay:3.1s;"></div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- ==================== MAIN RETRO PAINT WINDOW ==================== -->
+  <main class="relative z-10 max-w-5xl mx-auto paint-window">
+
+    <!-- 1. Coral Classic Paint Titlebar -->
+    <div class="paint-titlebar">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-4 h-4 bg-[#E0F2FE] border border-[#132A46] inline-flex items-center justify-center shrink-0">
+          <span class="w-2 h-2 bg-[#FB9966] rounded-full"></span>
+        </span>
+        <h1 class="font-pixel text-sm sm:text-base font-bold tracking-wide truncate">
+          志強的抽獎大球池 ⋮ Twitter 抽獎機 ⋮ - Paint
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="soundToggleBtn" onclick="toggleSound()" class="paint-win-ctrl w-auto px-1.5 font-pixel text-[10px]" title="切換音效">
+          🔊 ON
+        </button>
+        <span class="paint-win-ctrl">_</span>
+        <span class="paint-win-ctrl">□</span>
+        <span class="paint-win-ctrl bg-[#FB9966]">×</span>
+      </div>
+    </div>
+
+    <!-- 2. Clean Folder Tabs Navigation (View Switcher) -->
+    <nav class="paint-tabs-bar">
+      <button onclick="switchMainTab('raffle')" id="nav-raffle" class="paint-tab active font-pixel">
+        抽獎機 / RAFFLE
+      </button>
+      <button onclick="switchMainTab('twitter')" id="nav-twitter" class="paint-tab font-pixel">
+        推特名單 / TWITTER (<span id="tabPoolCount">0</span>)
+      </button>
+      <button onclick="switchMainTab('winners')" id="nav-winners" class="paint-tab font-pixel">
+        中獎榜單 / WINNERS (<span id="tabWinnerCount">0</span>)
+      </button>
+      <button onclick="openHelperModal()" class="paint-tab font-pixel ml-auto">
+        抓取工具 / HELPER
+      </button>
+    </nav>
+
+    <!-- 3. Inner Workspace Body -->
+    <div class="p-4 sm:p-6 space-y-5">
+
+      <!-- Minimal EVENT Status Bar -->
+      <div class="cobalt-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="bg-[#00AA90] text-[#062825] font-pixel font-bold px-2 py-0.5 rounded text-xs tracking-wider shrink-0">
+            EVENT
+          </span>
+          <span class="text-[#FB9966] font-bold shrink-0">▶</span>
+          <span class="text-[#E0F7FA] truncate" id="eventBannerText">
+            你跌進了志強的抽獎大球池。選擇今天的抽獎儀式，開始公平開抽！
+          </span>
+        </div>
+        <button onclick="switchMainTab('twitter')" class="font-pixel text-xs text-[#72F2DF] hover:text-[#FB9966] underline underline-offset-4 shrink-0 cursor-pointer">
+          管理名單 →
+        </button>
+      </div>
+
+      <!-- ==================== VIEW 1: INTERACTIVE RAFFLE STAGE ==================== -->
+      <section id="sec-raffle" class="teal-subframe p-4 sm:p-6 space-y-5">
+        <!-- Minimal Header & Prize Bar -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#38D9C6]/30 pb-4">
+          <div>
+            <div class="font-pixel text-[11px] tracking-widest text-[#9EE8E5] uppercase">
+              GIVEAWAY STAGE ・ 抽獎儀式
+            </div>
+            <h2 class="text-lg sm:text-xl font-black text-white tracking-wide">
+              之七 / 志強的幸運抽獎台
+            </h2>
+          </div>
+
+          <!-- Clean Prize & Count Controls -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1.5 bg-[#003B73]/45 backdrop-blur-md border border-[#FB9966]/75 rounded px-3 py-1.5">
+              <span class="text-xs font-bold text-[#FB9966] whitespace-nowrap">🎁 獎項</span>
+              <input
+                id="prizeNameInput"
+                type="text"
+                value="頭獎：正比彩色頭像委託乙張"
+                class="bg-transparent text-white text-xs sm:text-sm font-bold focus:outline-none w-44 sm:w-52"
+              />
+            </div>
+
+            <select id="drawCountSelect" class="pool-input px-2.5 py-1.5 text-xs sm:text-sm font-bold">
+              <option value="1" selected>抽 1 位</option>
+              <option value="2">抽 2 位</option>
+              <option value="3">抽 3 位</option>
+              <option value="5">抽 5 位</option>
+            </select>
+
+            <div class="flex gap-1">
+              <button onclick="setQuickPrize('頭獎：正比彩色頭像委託乙張')" class="pool-btn-coral px-2.5 py-1.5 text-xs">頭獎</button>
+              <button onclick="setQuickPrize('二獎：Q版點心時間插圖')" class="pool-btn-teal px-2.5 py-1.5 text-xs">二獎</button>
+              <button onclick="setQuickPrize('三獎：可愛表符驚喜包')" class="pool-btn-cobalt px-2.5 py-1.5 text-xs">三獎</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clean Pill Switcher for 4 Draw Modes -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <button onclick="switchDrawMode('wheel')" id="mode-btn-wheel" class="cobalt-card-coral py-2.5 px-3 text-center transition-all cursor-pointer flex items-center justify-center gap-2">
+            <span class="text-base">🎡</span>
+            <span class="font-bold text-xs sm:text-sm text-white">幸運大轉盤</span>
+          </button>
+
+          <button onclick="switchDrawMode('omikuji')" id="mode-btn-omikuji" class="cobalt-card py-2.5 px-3 text-center transition-all cursor-pointer flex items-center justify-center gap-2 opacity-75 hover:opacity-100">
+            <span class="text-base">🎋</span>
+            <span class="font-bold text-xs sm:text-sm text-white">幸運籤筒</span>
+          </button>
+
+          <button onclick="switchDrawMode('kuji')" id="mode-btn-kuji" class="cobalt-card py-2.5 px-3 text-center transition-all cursor-pointer flex items-center justify-center gap-2 opacity-75 hover:opacity-100">
+            <span class="text-base">🎫</span>
+            <span class="font-bold text-xs sm:text-sm text-white">一番賞撕撕樂</span>
+          </button>
+
+          <button onclick="switchDrawMode('gacha')" id="mode-btn-gacha" class="cobalt-card py-2.5 px-3 text-center transition-all cursor-pointer flex items-center justify-center gap-2 opacity-75 hover:opacity-100">
+            <span class="text-base">🔮</span>
+            <span class="font-bold text-xs sm:text-sm text-white">方箱扭蛋機</span>
+          </button>
+        </div>
+
+        <!-- MAIN STAGE DISPLAY BOX -->
+        <div class="cobalt-card p-4 sm:p-6 min-h-[380px] flex flex-col items-center justify-between space-y-4">
+
+          <!-- Shared Top Stage Status Header -->
+          <div class="w-full flex items-center justify-between text-xs text-[#9EE8E5] font-pixel border-b border-[#38D9C6]/20 pb-2">
+            <span id="stageCodeLabel">STAGE · WHEEL-01</span>
+            <span id="stagePoolStatus">球池待命：0 位 (0 籤)</span>
+          </div>
+
+          <!-- ==================== MODE 1: LUCKY WHEEL (3-COLOR PALETTE) ==================== -->
+          <div id="stage-wheel" class="w-full flex-1 flex flex-col items-center justify-center space-y-5">
+            <div class="relative flex items-center justify-center my-1">
+              <!-- Top Pointer -->
+              <div id="wheelPointer" class="absolute -top-4 left-1/2 -translate-x-1/2 z-20 drop-shadow-[0_4px_6px_rgba(0,0,0,0.6)]">
+                <div class="w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[26px] border-t-[#FFE66D]"></div>
+              </div>
+
+              <!-- 3-Color Wheel Canvas -->
+              <div class="w-[270px] h-[270px] sm:w-[320px] sm:h-[320px] rounded-full wheel-halo overflow-hidden relative">
+                <canvas id="wheelCanvas" class="w-full h-full block"></canvas>
+                <!-- Center Hub -->
+                <button
+                  onclick="spinWheel()"
+                  class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-[#FAF6EE] border-4 border-[#005CAF] text-[#132A46] font-pixel font-black text-xs shadow-lg hover:scale-105 active:scale-95 transition-transform cursor-pointer z-10"
+                >
+                  GO!
+                </button>
+              </div>
+            </div>
+
+            <button onclick="spinWheel()" class="pool-btn-coral px-8 py-2.5 text-sm sm:text-base">
+              <span>🎡 啟動幸運大轉盤</span>
+              <span>→</span>
+            </button>
+          </div>
+
+          <!-- ==================== MODE 2: LUCKY OMIKUJI TUBE ==================== -->
+          <div id="stage-omikuji" class="hidden w-full flex-1 flex flex-col items-center justify-center space-y-5">
+            <p class="text-xs sm:text-sm text-[#CBEBF2]/90">
+              點擊搖晃幸運籤筒，讓好運竹籤跳出揭曉得獎帳號
+            </p>
+
+            <div class="relative h-60 sm:h-64 w-full max-w-xl flex flex-col items-center justify-end">
+              <!-- Soft Ambient Glow -->
+              <div class="absolute w-52 h-44 rounded-full bg-[#38D9C6]/15 blur-2xl pointer-events-none"></div>
+
+              <!-- Rising Fortune Stick Above the Tube -->
+              <div id="omikujiResultStick" class="hidden z-20 mb-[-10px] bg-[#FAF6EE] text-[#132A46] border-2 border-[#FB9966] shadow-[0_8px_20px_rgba(0,0,0,0.45)] px-4 py-2 min-w-[215px] max-w-[280px] text-center rounded-t-md fortune-slip-emerge">
+                <div class="text-[10px] font-mono tracking-wider text-[#00AA90] font-bold uppercase">
+                  OMIKUJI #<span id="omikujiStickNo">07</span> ・ 大吉籤
+                </div>
+                <div id="omikujiStickWinner" class="font-black text-sm sm:text-base text-[#005CAF] break-all mt-0.5">
+                  @winner
+                </div>
+              </div>
+
+              <!-- Interactive Lucky Tube SVG -->
+              <div id="fortuneCookieBox" onclick="crackFortuneCookie()" class="cursor-pointer select-none relative z-10 drop-shadow-[0_14px_18px_rgba(0,0,0,0.45)]">
+                <svg width="210" height="175" viewBox="0 0 210 175" class="overflow-visible">
+                  <defs>
+                    <linearGradient id="tubeBodyGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stop-color="#005CAF"/>
+                      <stop offset="50%" stop-color="#00AA90"/>
+                      <stop offset="100%" stop-color="#005CAF"/>
+                    </linearGradient>
+                    <linearGradient id="tubeRimGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stop-color="#FB9966"/>
+                      <stop offset="50%" stop-color="#FFAE82"/>
+                      <stop offset="100%" stop-color="#FB9966"/>
+                    </linearGradient>
+                  </defs>
+
+                  <!-- Bamboo Sticks Peeking Out of Top -->
+                  <g class="cookie-left-half">
+                    <rect x="74" y="8" width="10" height="44" rx="3" transform="rotate(-12 79 30)" fill="#FAF6EE" stroke="#005CAF" stroke-width="1.5"/>
+                    <rect x="92" y="4" width="10" height="48" rx="3" transform="rotate(-2 97 28)" fill="#FFE66D" stroke="#005CAF" stroke-width="1.5"/>
+                    <rect x="110" y="6" width="10" height="46" rx="3" transform="rotate(6 115 29)" fill="#FAF6EE" stroke="#005CAF" stroke-width="1.5"/>
+                    <rect x="126" y="10" width="10" height="42" rx="3" transform="rotate(14 131 31)" fill="#FFAE82" stroke="#005CAF" stroke-width="1.5"/>
+                  </g>
+
+                  <!-- Tube Main Cylinder Body -->
+                  <g class="cookie-right-half">
+                    <rect x="56" y="38" width="98" height="118" rx="14" fill="url(#tubeBodyGrad)" stroke="#FAF6EE" stroke-width="2.5"/>
+                    <!-- Coral Rim Band -->
+                    <rect x="52" y="34" width="106" height="16" rx="6" fill="url(#tubeRimGrad)" stroke="#FAF6EE" stroke-width="2"/>
+                    <rect x="56" y="142" width="98" height="16" rx="6" fill="url(#tubeRimGrad)" stroke="#FAF6EE" stroke-width="2"/>
+                    <!-- Center Emblem Plaque -->
+                    <rect x="74" y="70" width="62" height="54" rx="8" fill="#FAF6EE" stroke="#FB9966" stroke-width="2"/>
+                    <text x="105" y="93" text-anchor="middle" font-size="14" font-weight="900" fill="#005CAF" font-family="Noto Sans TC, sans-serif">開運</text>
+                    <text x="105" y="113" text-anchor="middle" font-size="13" font-weight="900" fill="#FB9966" font-family="Noto Sans TC, sans-serif">大吉</text>
+                  </g>
+                </svg>
+              </div>
+            </div>
+
+            <button onclick="crackFortuneCookie()" class="pool-btn-coral px-8 py-2.5 text-sm sm:text-base">
+              <span>🎋 搖晃幸運籤筒抽獎</span>
+              <span>→</span>
+            </button>
+          </div>
+
+          <!-- ==================== MODE 3: ICHIBAN KUJI HORIZONTAL PULL TICKETS ==================== -->
+          <div id="stage-kuji" class="hidden w-full flex-1 flex flex-col items-center justify-center space-y-4">
+            <div class="w-full flex flex-wrap items-center justify-between gap-2 pb-1">
+              <span class="text-xs sm:text-sm text-[#CBEBF2]">
+                點擊密封籤紙撕開，立即顯示獎級與中獎帳號：
+              </span>
+              <div class="flex gap-2">
+                <button onclick="generateKujiBoard()" class="pool-btn-cobalt px-3 py-1.5 text-xs">
+                  🔄 重洗籤紙
+                </button>
+                <button onclick="pickRandomKujiTicket()" class="pool-btn-coral px-3.5 py-1.5 text-xs">
+                  ⚡ 隨機撕一張
+                </button>
+              </div>
+            </div>
+
+            <!-- Latest Torn Winner Highlight Bar -->
+            <div id="kujiLatestBanner" class="hidden w-full cobalt-card-coral px-4 py-2 flex items-center justify-between text-xs sm:text-sm">
+              <span class="text-[#9EE8E5] font-pixel">最新撕開得獎：</span>
+              <span id="kujiLatestWinnerText" class="font-black text-[#FFE66D]"></span>
+            </div>
+
+            <div id="kujiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- ==================== MODE 4: GEOMETRIC BOX GACHAPON MACHINE ==================== -->
+          <div id="stage-gacha" class="hidden w-full flex-1 flex flex-col items-center justify-center space-y-5">
+            <!-- Clean Capsule Box Machine Matching Reference Image -->
+            <div id="gachaMachineFrame" class="relative flex flex-col items-center w-[280px] sm:w-[310px] select-none">
+
+              <!-- Top Half: Translucent Cyan-Teal Glass Chamber -->
+              <div class="relative w-full h-44 rounded-t-[28px] border-[3px] border-[#FAF6EE] border-b-0 bg-gradient-to-b from-[#6CC4C8]/45 via-[#3C9CA2]/50 to-[#247A82]/60 backdrop-blur-md overflow-hidden shadow-[0_8px_22px_rgba(0,24,42,0.35)]">
+                <!-- Soft Horizontal Glass Highlight Bar Near Top -->
+                <div class="absolute top-2.5 left-3.5 right-3.5 h-4 rounded-full bg-white/30 pointer-events-none z-20"></div>
+
+                <!-- 7 Two-Tone Capsule Balls Arranged in Two Staggered Rows -->
+                <div id="gachaBallsContainer" class="relative w-full h-full z-10"></div>
+              </div>
+
+              <!-- Horizontal Cream/Gold Divider Line Separating Top Chamber & Bottom Body -->
+              <div class="w-full h-[3px] bg-[#EFE5C8] border-x-[3px] border-[#FAF6EE] z-20"></div>
+
+              <!-- Bottom Half: Teal Machine Body -->
+              <div class="relative w-full bg-[#0D7E84]/90 border-[3px] border-t-0 border-[#FAF6EE] rounded-b-[28px] px-4 py-4 shadow-[0_12px_24px_rgba(0,20,36,0.45)] z-10">
+                <div class="flex items-center justify-between gap-2">
+
+                  <!-- Left: Large Circular Dark Charcoal/Brown Exit Opening Framed by Thick Golden-Yellow Ring -->
+                  <div onclick="turnGachaCrank()" class="w-[74px] h-[74px] sm:w-[80px] sm:h-[80px] rounded-full bg-[#2F2821] border-[6px] border-[#F4D056] shadow-inner flex items-center justify-center relative overflow-hidden shrink-0 cursor-pointer" title="點擊抽取扭蛋">
+                    <div id="droppedCapsule" class="hidden absolute inset-0 flex items-center justify-center">
+                      <div class="w-12 h-12 rounded-full border-[3px] border-white overflow-hidden shadow-lg flex flex-col">
+                        <div id="droppedCapTop" class="h-1/2 bg-[#FB9966]"></div>
+                        <div class="h-1/2 bg-[#FFFFFF] text-[#132A46] flex items-center justify-center font-pixel text-[9px] font-black">WIN!</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Center: LUCKY DRAW + CAPSULE BOX Pill -->
+                  <div class="flex flex-col items-center justify-center text-center min-w-0">
+                    <span class="font-pixel font-black text-xs sm:text-sm tracking-wider text-[#005CAF] drop-shadow-[0_1px_0_rgba(255,255,255,0.25)]">
+                      LUCKY DRAW
+                    </span>
+                    <span class="mt-1 bg-[#FB9966] text-white font-pixel font-bold text-[10px] sm:text-[11px] tracking-widest px-3 py-0.5 rounded-full shadow-sm whitespace-nowrap">
+                      CAPSULE BOX
+                    </span>
+                  </div>
+
+                  <!-- Right: Vertical Pill-Shaped Emerald/Teal Coin Slot Surround -->
+                  <div onclick="turnGachaCrank()" class="w-6 h-12 sm:w-7 sm:h-13 rounded-full bg-[#00A884] border-2 border-[#00C49A]/70 flex items-center justify-center shadow-inner shrink-0 cursor-pointer" title="投入幸運代幣開抽">
+                    <div class="w-1.5 h-7 sm:h-8 bg-[#072B4A] rounded-full"></div>
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- Warm Gold/Amber Base Slab Underneath with Subtle Orange Shadow -->
+              <div class="w-[88%] h-3.5 -mt-0.5 rounded-b-xl bg-gradient-to-b from-[#D8B454] to-[#B78932] shadow-[0_4px_0_#C86432] z-0"></div>
+
+            </div>
+
+            <button onclick="turnGachaCrank()" class="pool-btn-coral px-8 py-2.5 text-sm sm:text-base">
+              <span>🔮 拉動扭蛋機掉落幸運球</span>
+              <span>→</span>
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: X (TWITTER) INTERACTION PARSER ==================== -->
+      <section id="sec-twitter" class="hidden teal-subframe p-4 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#38D9C6]/30 pb-3.5">
+          <div>
+            <div class="font-pixel text-[11px] tracking-widest text-[#9EE8E5] uppercase">
+              X (TWITTER) INTERACTION PARSER ・ 貼文互動讀取器
+            </div>
+            <h2 class="text-lg font-black text-white">
+              匯入按愛心 / 轉推 / 留言名單
+            </h2>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="loadDemoData()" class="pool-btn-coral px-3.5 py-1.5 text-xs">
+              ✨ 載入示範名單
+            </button>
+            <button onclick="openHelperModal()" class="pool-btn-cobalt px-3.5 py-1.5 text-xs">
+              🛠️ 一鍵抓取小工具
+            </button>
+            <button onclick="switchMainTab('raffle')" class="pool-btn-teal px-3.5 py-1.5 text-xs">
+              返回抽獎台 →
+            </button>
+          </div>
+        </div>
+
+        <!-- Tweet URL Input -->
+        <div class="cobalt-card p-3 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+          <span class="font-pixel text-xs text-[#FB9966] whitespace-nowrap">POST URL ▸</span>
+          <input
+            id="tweetUrlInput"
+            type="url"
+            placeholder="貼上 X (Twitter) 抽獎貼文網址，例如：https://x.com/zichi_27/status/..."
+            class="pool-input flex-1 px-3 py-1.5 text-xs sm:text-sm"
+          />
+          <button onclick="parseTweetUrlDemo()" class="pool-btn-teal px-4 py-1.5 text-xs sm:text-sm whitespace-nowrap">
+            🔍 鎖定貼文
+          </button>
+        </div>
+
+        <!-- 3-Column Paste Boxes -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <div class="cobalt-card p-3.5 flex flex-col space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs sm:text-sm font-bold text-[#FF9ECD]">❤️ 按愛心 (Likes)</span>
+              <span id="rawLikeCount" class="font-pixel text-xs bg-[#003366] text-[#72F2DF] px-2 py-0.5 rounded">0 筆</span>
+            </div>
+            <textarea
+              id="likesInput"
+              rows="4"
+              placeholder="貼上喜歡名單文字或 @帳號..."
+              class="pool-input w-full p-2.5 text-xs resize-y"
+            ></textarea>
+          </div>
+
+          <div class="cobalt-card p-3.5 flex flex-col space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs sm:text-sm font-bold text-[#72F2DF]">🔁 轉推 (Retweets)</span>
+              <span id="rawRtCount" class="font-pixel text-xs bg-[#003366] text-[#72F2DF] px-2 py-0.5 rounded">0 筆</span>
+            </div>
+            <textarea
+              id="retweetsInput"
+              rows="4"
+              placeholder="貼上轉發名單文字或 @帳號..."
+              class="pool-input w-full p-2.5 text-xs resize-y"
+            ></textarea>
+          </div>
+
+          <div class="cobalt-card p-3.5 flex flex-col space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs sm:text-sm font-bold text-[#FFE66D]">💬 留言 (Replies)</span>
+              <span id="rawReplyCount" class="font-pixel text-xs bg-[#003366] text-[#72F2DF] px-2 py-0.5 rounded">0 筆</span>
+            </div>
+            <textarea
+              id="repliesInput"
+              rows="4"
+              placeholder="貼上貼文留言串文字..."
+              class="pool-input w-full p-2.5 text-xs resize-y"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Action & Manual Add Bar -->
+        <div class="cobalt-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="parseAllInputs()" class="pool-btn-coral px-4 py-2 text-xs sm:text-sm">
+              ⚡ 解析並整合去重名單
+            </button>
+            <button onclick="clearAllParticipants()" class="pool-btn-cobalt px-3.5 py-2 text-xs">
+              🗑️ 清空全部
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <input
+              id="manualHandleInput"
+              type="text"
+              placeholder="@手動新增帳號"
+              class="pool-input px-2.5 py-1.5 text-xs w-36"
+            />
+            <label class="text-xs flex items-center gap-1 bg-[#003366] px-2 py-1.5 rounded border border-[#38D9C6]/40 cursor-pointer">
+              <input type="checkbox" id="manualLike" checked class="accent-[#FB9966]" /> ❤️
+            </label>
+            <label class="text-xs flex items-center gap-1 bg-[#003366] px-2 py-1.5 rounded border border-[#38D9C6]/40 cursor-pointer">
+              <input type="checkbox" id="manualRt" checked class="accent-[#00AA90]" /> 🔁
+            </label>
+            <label class="text-xs flex items-center gap-1 bg-[#003366] px-2 py-1.5 rounded border border-[#38D9C6]/40 cursor-pointer">
+              <input type="checkbox" id="manualReply" class="accent-[#FFE66D]" /> 💬
+            </label>
+            <button onclick="addManualParticipant()" class="pool-btn-teal px-3 py-1.5 text-xs">
+              ＋加入
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Rules + Participant List -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-5 cobalt-card p-4 space-y-3.5 text-xs sm:text-sm">
+            <div class="font-pixel text-xs text-[#FB9966] border-b border-[#38D9C6]/25 pb-1.5">
+              FILTER &amp; WEIGHT RULES ・ 資格篩選與加權
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-xs text-[#9EE8E5] font-bold">1. 資格條件</div>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="flex items-center gap-2 bg-[#003B73] p-2 rounded border border-[#38D9C6]/35 cursor-pointer">
+                  <input type="radio" name="filterMode" value="any" checked onchange="recalculatePool()" class="accent-[#FB9966]" />
+                  <span class="text-xs">滿足任一互動</span>
+                </label>
+                <label class="flex items-center gap-2 bg-[#003B73] p-2 rounded border border-[#38D9C6]/35 cursor-pointer">
+                  <input type="radio" name="filterMode" value="custom" onchange="recalculatePool()" class="accent-[#FB9966]" />
+                  <span class="text-xs">自訂必備條件</span>
+                </label>
+              </div>
+
+              <div id="customReqBox" class="hidden pt-1 flex flex-wrap gap-2 text-xs">
+                <label class="flex items-center gap-1 bg-[#003366] px-2 py-1 rounded border border-[#FF9ECD]/50 cursor-pointer">
+                  <input type="checkbox" id="reqLike" checked onchange="recalculatePool()" /> 必按 ❤️
+                </label>
+                <label class="flex items-center gap-1 bg-[#003366] px-2 py-1 rounded border border-[#72F2DF]/50 cursor-pointer">
+                  <input type="checkbox" id="reqRt" checked onchange="recalculatePool()" /> 必轉推 🔁
+                </label>
+                <label class="flex items-center gap-1 bg-[#003366] px-2 py-1 rounded border border-[#FFE66D]/50 cursor-pointer">
+                  <input type="checkbox" id="reqReply" onchange="recalculatePool()" /> 必留言 💬
+                </label>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-xs text-[#9EE8E5] font-bold">2. 籤數加權</div>
+              <label class="flex items-center gap-2 bg-[#003B73] p-2 rounded border border-[#38D9C6]/35 cursor-pointer text-xs">
+                <input type="checkbox" id="weightRt" onchange="recalculatePool()" class="accent-[#00AA90]" />
+                <span>🔁 有轉推額外 <b>+1 籤</b></span>
+              </label>
+              <label class="flex items-center gap-2 bg-[#003B73] p-2 rounded border border-[#38D9C6]/35 cursor-pointer text-xs">
+                <input type="checkbox" id="weightReply" onchange="recalculatePool()" class="accent-[#00AA90]" />
+                <span>💬 有留言額外 <b>+1 籤</b></span>
+              </label>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-xs text-[#9EE8E5] font-bold">3. 排除名單</div>
+              <label class="flex items-center gap-2 bg-[#003B73] p-2 rounded border border-[#38D9C6]/35 cursor-pointer text-xs">
+                <input type="checkbox" id="excludeWinners" checked onchange="recalculatePool()" class="accent-[#FB9966]" />
+                <span>🚫 自動排除已中獎帳號</span>
+              </label>
+              <input
+                id="blacklistInput"
+                type="text"
+                value="@zichi_27"
+                oninput="recalculatePool()"
+                class="pool-input w-full px-2.5 py-1.5 text-xs"
+                placeholder="黑名單或主辦帳號（逗號分隔）"
+              />
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 cobalt-card flex flex-col overflow-hidden">
+            <div class="bg-[#003B73] px-4 py-2.5 border-b border-[#38D9C6]/35 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs sm:text-sm font-bold">
+                <span>📋 球池抽獎名單</span>
+                <span class="bg-[#FB9966] text-[#132A46] font-pixel px-2 py-0.5 rounded text-xs">
+                  <span id="eligibleUserCount">0</span> 人 / <span id="totalTicketCount">0</span> 籤
+                </span>
+              </div>
+              <button onclick="exportParticipantsCSV()" class="pool-btn-teal px-2.5 py-1 text-xs">
+                📥 匯出 CSV
+              </button>
+            </div>
+
+            <div id="participantListContainer" class="max-h-[300px] overflow-y-auto divide-y divide-[#38D9C6]/20"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: WINNER HISTORY & TWITTER ANNOUNCEMENT ==================== -->
+      <section id="sec-winners" class="hidden teal-subframe p-4 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-[#38D9C6]/30 pb-3">
+          <div>
+            <div class="font-pixel text-[11px] tracking-widest text-[#9EE8E5] uppercase">
+              WINNER LOG &amp; ANNOUNCEMENT ・ 中獎紀錄與公告
+            </div>
+            <h2 class="text-lg font-black text-white">
+              🏆 本次活動得獎名單 (<span id="winnerTotalBadge">0</span>)
+            </h2>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="clearWinnerHistory()" class="pool-btn-cobalt px-3 py-1.5 text-xs">
+              清除紀錄
+            </button>
+            <button onclick="switchMainTab('raffle')" class="pool-btn-teal px-3.5 py-1.5 text-xs">
+              返回抽獎台 →
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div id="winnerHistoryList" class="lg:col-span-7 space-y-2.5 max-h-[280px] overflow-y-auto pr-1"></div>
+
+          <div class="lg:col-span-5 cobalt-card-coral p-4 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-pixel text-xs text-[#FB9966]">X / TWITTER ANNOUNCEMENT</span>
+                <span class="text-[11px] text-[#9EE8E5]">自動標註 @帳號</span>
+              </div>
+              <textarea
+                id="announcementTextarea"
+                rows="6"
+                class="pool-input w-full p-2.5 text-xs sm:text-sm leading-relaxed"
+              ></textarea>
+            </div>
+
+            <button onclick="copyAnnouncement()" class="pool-btn-coral w-full py-2 text-xs sm:text-sm">
+              📋 一鍵複製中獎公告推文
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Minimal Bottom Status Bar -->
+      <div class="cobalt-card px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs font-pixel text-[#9EE8E5]">
+        <span>提示：切換上方資料夾分頁可匯入 X 名單或複製得獎公告。</span>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-3 h-3 bg-[#FB9966] border border-white/60"></span>
+          <span class="inline-block w-3 h-3 bg-[#00AA90] border border-white/60"></span>
+          <span class="inline-block w-3 h-3 bg-[#005CAF] border border-white/60"></span>
+          <span class="text-[#72F2DF]">3-COLOR PALETTE</span>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Copyright Line Below Window -->
+  <footer class="relative z-10 text-center font-pixel text-xs text-[#CBEBF2]/80 mt-4">
+    © 2026 - 2027 之七 Zichi · 志強的抽獎大球池 - All Rights Reserved.
+  </footer>
+
+  <!-- ==================== WINNER CELEBRATION MODAL ==================== -->
+  <div id="winnerModal" class="hidden fixed inset-0 z-40 bg-[#04182B]/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="paint-window max-w-md w-full animate-modal">
+      <div class="paint-titlebar">
+        <span class="font-pixel font-bold text-sm">🎉 CONGRATULATIONS! - 中獎通知</span>
+        <button onclick="closeWinnerModal()" class="paint-win-ctrl bg-[#FB9966]">×</button>
+      </div>
+      <div class="p-5 text-center space-y-4">
+        <div class="inline-block bg-[#FB9966] text-[#132A46] font-pixel font-bold px-3.5 py-1 rounded text-xs sm:text-sm">
+          🎁 <span id="modalPrizeName">頭獎</span>
+        </div>
+
+        <div id="modalWinnersContainer" class="space-y-2">
+          <!-- Winners injected here -->
+        </div>
+
+        <p class="text-xs text-[#E0F7FA]">
+          已自動記錄至下方中獎榜單，並同步更新 X 中獎公告草稿！
+        </p>
+
+        <button onclick="closeWinnerModal()" class="pool-btn-coral px-6 py-2 text-sm">
+          ✨ 確認並繼續抽獎
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== X HELPER SCRIPT MODAL ==================== -->
+  <div id="helperModal" class="hidden fixed inset-0 z-40 bg-[#04182B]/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="paint-window max-w-xl w-full animate-modal">
+      <div class="paint-titlebar">
+        <span class="font-pixel font-bold text-sm">🛠️ X (Twitter) 互動名單一鍵抓取小工具</span>
+        <button onclick="closeHelperModal()" class="paint-win-ctrl bg-[#FB9966]">×</button>
+      </div>
+      <div class="p-5 space-y-3.5 text-xs sm:text-sm">
+        <div class="cobalt-card p-3.5 space-y-2 leading-relaxed text-[#E0F7FA]">
+          <p>
+            在電腦版 Chrome / Edge 開啟該篇 X 貼文（或「喜歡 / 轉發」名單視窗），按 <kbd class="bg-[#003366] border border-[#38D9C6] px-1.5 py-0.5 rounded font-mono text-[#FFE66D]">F12</kbd> 切換到 <b>Console (主控台)</b>，貼上以下程式碼並按 Enter，即可自動複製畫面上所有 <code class="text-[#FB9966] font-bold">@帳號</code>：
+          </p>
+        </div>
+
+        <textarea
+          id="helperScriptBox"
+          readonly
+          rows="5"
+          class="pool-input w-full font-mono text-xs p-3"
+        >(() => {
+  const handles = [...new Set([...document.querySelectorAll('a[href^="/"]')].map(a => a.getAttribute('href')).filter(h => /^\/[A-Za-z0-9_]{1,15}$/.test(h)).map(h => '@' + h.slice(1)))];
+  copy(handles.join('\n'));
+  console.log('✅ 已成功抓取並複製 ' + handles.length + ' 個帳號！', handles);
+})();</textarea>
+
+        <div class="flex justify-between items-center">
+          <button onclick="copyHelperScript()" class="pool-btn-teal px-4 py-2 text-xs sm:text-sm">
+            📋 複製抓取腳本
+          </button>
+          <button onclick="closeHelperModal()" class="pool-btn-cobalt px-4 py-2 text-xs sm:text-sm">
+            關閉視窗
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden">
+    <div class="cobalt-card-coral px-4 py-2.5 shadow-xl font-bold text-xs sm:text-sm flex items-center gap-2 text-white">
+      <span id="toastIcon">✨</span>
+      <span id="toastText">通知訊息</span>
+    </div>
+  </div>
+
+  <script>
+    // ==================== STATE ====================
+    let participants = [];
+    let eligibleParticipants = [];
+    let winnerHistory = [];
+    let currentDrawMode = 'wheel';
+    let isDrawing = false;
+    let soundEnabled = true;
+
+    let wheelRotation = 0;
+    // Strict 3-Color Palette for Lucky Wheel: Coral, Turquoise, Cobalt
+    const WHEEL_3_COLORS = ['#FB9966', '#00AA90', '#005CAF'];
+    const CONFETTI_COLORS = ['#FB9966', '#00AA90', '#005CAF', '#FFE66D', '#38D9C6'];
+
+    // ==================== RETRO WEB AUDIO ====================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, type = 'sine', duration = 0.08, volume = 0.11) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(volume, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playWinFanfare() {
+      if (!soundEnabled) return;
+      [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
+        setTimeout(() => playTone(n, 'triangle', 0.22, 0.15), idx * 95);
+      });
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('soundToggleBtn');
+      if (btn) {
+        btn.textContent = soundEnabled ? '🔊 ON' : '🔇 OFF';
+      }
+      if (soundEnabled) playTone(660, 'sine', 0.1);
+      showToast(soundEnabled ? '已開啟復古音效' : '已切換為靜音模式', soundEnabled ? '🔊' : '🔇');
+    }
+
+    function switchMainTab(tabName) {
+      const sections = ['raffle', 'twitter', 'winners'];
+      sections.forEach(name => {
+        const sec = document.getElementById(`sec-${name}`);
+        const nav = document.getElementById(`nav-${name}`);
+        if (name === tabName) {
+          sec.classList.remove('hidden');
+          nav.classList.add('active');
+        } else {
+          sec.classList.add('hidden');
+          nav.classList.remove('active');
+        }
+      });
+      playTone(580, 'sine', 0.06);
+      if (tabName === 'raffle' && currentDrawMode === 'wheel') {
+        requestAnimationFrame(drawWheel);
+      }
+    }
+
+    // ==================== TOAST ====================
+    let toastTimer = null;
+    function showToast(msg, icon = '✨') {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastText').textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 3000);
+    }
+
+    // ==================== PARSE X (TWITTER) HANDLES ====================
+    function extractHandlesFromText(text) {
+      if (!text || !text.trim()) return [];
+      const found = new Set();
+      const atMatches = text.match(/@([A-Za-z0-9_]{1,15})/g);
+      if (atMatches) {
+        atMatches.forEach(m => found.add('@' + m.slice(1).toLowerCase()));
+      }
+      text.split(/[\n,;]+/).forEach(line => {
+        const trimmed = line.trim();
+        if (/^[A-Za-z0-9_]{2,15}$/.test(trimmed)) {
+          found.add('@' + trimmed.toLowerCase());
+        }
+      });
+      return Array.from(found);
+    }
+
+    function parseAllInputs() {
+      const likes = extractHandlesFromText(document.getElementById('likesInput').value);
+      const rts = extractHandlesFromText(document.getElementById('retweetsInput').value);
+      const replies = extractHandlesFromText(document.getElementById('repliesInput').value);
+
+      document.getElementById('rawLikeCount').textContent = `${likes.length} 筆`;
+      document.getElementById('rawRtCount').textContent = `${rts.length} 筆`;
+      document.getElementById('rawReplyCount').textContent = `${replies.length} 筆`;
+
+      const map = new Map();
+      const upsert = (handle, field) => {
+        if (!map.has(handle)) {
+          map.set(handle, { handle, like: false, rt: false, reply: false, tickets: 1 });
+        }
+        map.get(handle)[field] = true;
+      };
+
+      likes.forEach(h => upsert(h, 'like'));
+      rts.forEach(h => upsert(h, 'rt'));
+      replies.forEach(h => upsert(h, 'reply'));
+
+      participants = Array.from(map.values());
+      recalculatePool();
+      playTone(587.33, 'sine', 0.12);
+      showToast(`已成功整理 ${participants.length} 位不重複互動帳號！`, '⚡');
+    }
+
+    function addManualParticipant() {
+      const input = document.getElementById('manualHandleInput');
+      let raw = input.value.trim();
+      if (!raw) {
+        showToast('請輸入要新增的 @帳號！', '⚠️');
+        return;
+      }
+      if (!raw.startsWith('@')) raw = '@' + raw;
+      raw = raw.toLowerCase();
+
+      const like = document.getElementById('manualLike').checked;
+      const rt = document.getElementById('manualRt').checked;
+      const reply = document.getElementById('manualReply').checked;
+
+      const existing = participants.find(p => p.handle === raw);
+      if (existing) {
+        existing.like = existing.like || like;
+        existing.rt = existing.rt || rt;
+        existing.reply = existing.reply || reply;
+      } else {
+        participants.unshift({ handle: raw, like, rt, reply, tickets: 1 });
+      }
+      input.value = '';
+      recalculatePool();
+      playTone(740, 'sine', 0.08);
+      showToast(`已加入 ${raw} 到抽獎球池！`, '➕');
+    }
+
+    function removeParticipant(handle) {
+      participants = participants.filter(p => p.handle !== handle);
+      recalculatePool();
+      playTone(330, 'sine', 0.08);
+    }
+
+    function clearAllParticipants() {
+      participants = [];
+      document.getElementById('likesInput').value = '';
+      document.getElementById('retweetsInput').value = '';
+      document.getElementById('repliesInput').value = '';
+      document.getElementById('rawLikeCount').textContent = '0 筆';
+      document.getElementById('rawRtCount').textContent = '0 筆';
+      document.getElementById('rawReplyCount').textContent = '0 筆';
+      recalculatePool();
+      showToast('已清空所有互動名單！', '🗑️');
+    }
+
+    function recalculatePool() {
+      const filterMode = document.querySelector('input[name="filterMode"]:checked').value;
+      const customBox = document.getElementById('customReqBox');
+      filterMode === 'custom' ? customBox.classList.remove('hidden') : customBox.classList.add('hidden');
+
+      const reqLike = document.getElementById('reqLike').checked;
+      const reqRt = document.getElementById('reqRt').checked;
+      const reqReply = document.getElementById('reqReply').checked;
+
+      const weightRt = document.getElementById('weightRt').checked;
+      const weightReply = document.getElementById('weightReply').checked;
+      const excludeWinners = document.getElementById('excludeWinners').checked;
+
+      const blacklist = new Set(
+        document.getElementById('blacklistInput').value
+          .split(/[\s,，]+/)
+          .map(s => s.trim().toLowerCase())
+          .filter(Boolean)
+          .map(s => (s.startsWith('@') ? s : '@' + s))
+      );
+
+      const pastWinnerHandles = new Set(winnerHistory.map(w => w.handle.toLowerCase()));
+
+      eligibleParticipants = [];
+      let totalTickets = 0;
+
+      participants.forEach(p => {
+        const hLower = p.handle.toLowerCase();
+        if (blacklist.has(hLower)) return;
+        if (excludeWinners && pastWinnerHandles.has(hLower)) return;
+
+        let pass = filterMode === 'any'
+          ? (p.like || p.rt || p.reply)
+          : ((!reqLike || p.like) && (!reqRt || p.rt) && (!reqReply || p.reply));
+
+        if (pass) {
+          let tickets = 1;
+          if (weightRt && p.rt) tickets += 1;
+          if (weightReply && p.reply) tickets += 1;
+          p.tickets = tickets;
+          eligibleParticipants.push(p);
+          totalTickets += tickets;
+        }
+      });
+
+      document.getElementById('eligibleUserCount').textContent = eligibleParticipants.length;
+      document.getElementById('totalTicketCount').textContent = totalTickets;
+      document.getElementById('tabPoolCount').textContent = eligibleParticipants.length;
+      const stagePoolStatusEl = document.getElementById('stagePoolStatus');
+      if (stagePoolStatusEl) {
+        stagePoolStatusEl.textContent = `球池待命：${eligibleParticipants.length} 位 (${totalTickets} 籤)`;
+      }
+
+      renderParticipantTable();
+      drawWheel();
+      if (currentDrawMode === 'kuji') generateKujiBoard();
+      if (currentDrawMode === 'gacha') renderGachaDomeBalls();
+    }
+
+    function renderParticipantTable() {
+      const container = document.getElementById('participantListContainer');
+      if (eligibleParticipants.length === 0) {
+        container.innerHTML = `
+          <div class="p-8 text-center text-[#9EE8E5]/70 text-xs sm:text-sm">
+            目前球池中沒有符合條件的帳號，請貼上名單或點擊「✨ 載入示範名單」！
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = eligibleParticipants
+        .map(
+          (p, idx) => `
+          <div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-[#005CAF]/35 transition-colors text-xs sm:text-sm">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-pixel text-[#9EE8E5] w-6 text-right">${String(idx + 1).padStart(2, '0')}.</span>
+              <span class="font-bold text-white truncate">${p.handle}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="px-1.5 py-0.5 rounded text-[11px] ${p.like ? 'bg-[#FF9ECD]/25 text-[#FF9ECD] border border-[#FF9ECD]/60' : 'opacity-25'}">❤️</span>
+              <span class="px-1.5 py-0.5 rounded text-[11px] ${p.rt ? 'bg-[#00AA90]/30 text-[#72F2DF] border border-[#72F2DF]/60' : 'opacity-25'}">🔁</span>
+              <span class="px-1.5 py-0.5 rounded text-[11px] ${p.reply ? 'bg-[#FFE66D]/25 text-[#FFE66D] border border-[#FFE66D]/60' : 'opacity-25'}">💬</span>
+              <span class="ml-1 bg-[#FB9966] text-[#132A46] px-2 py-0.5 rounded font-pixel text-[11px] font-bold">
+                ${p.tickets} 籤
+              </span>
+              <button onclick="removeParticipant('${p.handle}')" class="text-[#9EE8E5] hover:text-[#FB9966] px-1 font-bold" title="移除">×</button>
+            </div>
+          </div>`
+        )
+        .join('');
+    }
+
+    function drawWeightedWinners(count) {
+      if (eligibleParticipants.length === 0) return [];
+      const actualCount = Math.min(count, eligibleParticipants.length);
+      const poolCopy = eligibleParticipants.map(p => ({ ...p }));
+      const chosen = [];
+
+      for (let i = 0; i < actualCount; i++) {
+        const totalWeight = poolCopy.reduce((sum, item) => sum + item.tickets, 0);
+        let rand = Math.random() * totalWeight;
+        let selectedIdx = 0;
+        for (let j = 0; j < poolCopy.length; j++) {
+          rand -= poolCopy[j].tickets;
+          if (rand <= 0) {
+            selectedIdx = j;
+            break;
+          }
+        }
+        chosen.push(poolCopy[selectedIdx]);
+        poolCopy.splice(selectedIdx, 1);
+      }
+      return chosen;
+    }
+
+    // ==================== DEMO DATA & URL ====================
+    function parseTweetUrlDemo() {
+      const url = document.getElementById('tweetUrlInput').value.trim();
+      if (!url) {
+        showToast('請先輸入 X (Twitter) 貼文網址！', '🔗');
+        return;
+      }
+      document.getElementById('eventBannerText').textContent = `已鎖定目標貼文：${url}`;
+      playTone(660, 'sine', 0.1);
+      showToast('已綁定抽獎活動貼文網址！', '🔗');
+    }
+
+    function loadDemoData() {
+      document.getElementById('tweetUrlInput').value = 'https://x.com/zichi_27/status/1892026121388888888';
+      document.getElementById('likesInput').value = `@momo_art22\n@sora_blue99\n@kurumi_chan\n@poolcore_kid\n@yume_pastel\n@haru_sketch\n@neko_tea07\n@star_puding\n@kawa_illust\n@aoi_dreamer\n@choco_mint88\n@zichi_27`;
+      document.getElementById('retweetsInput').value = `@momo_art22\n@kurumi_chan\n@poolcore_kid\n@haru_sketch\n@neko_tea07\n@aoi_dreamer\n@melody_pop\n@zichi_27`;
+      document.getElementById('repliesInput').value = `之七老師畫風超可愛！已轉推按愛心！ @momo_art22\n抽抽抽！好喜歡泳池球池配色！ @poolcore_kid\n來參加志強抽獎囉～ @haru_sketch\n希望抽中正比頭像！ @star_puding\n路過支持！ @choco_mint88`;
+      parseAllInputs();
+      showToast('已載入之七的抽獎示範名單！', '🎉');
+    }
+
+    // ==================== DRAW MODE SWITCHING (FIXED) ====================
+    function switchDrawMode(mode) {
+      if (isDrawing) {
+        showToast('抽獎動畫進行中，請稍候再切換模式！', '⏳');
+        return;
+      }
+      currentDrawMode = mode;
+      playTone(523.25, 'triangle', 0.08);
+
+      const modes = ['wheel', 'omikuji', 'kuji', 'gacha'];
+      modes.forEach(m => {
+        const stageEl = document.getElementById(`stage-${m}`);
+        const btnEl = document.getElementById(`mode-btn-${m}`);
+        if (m === mode) {
+          stageEl.classList.remove('hidden');
+          btnEl.classList.remove('cobalt-card', 'opacity-75', 'hover:opacity-100');
+          btnEl.classList.add('cobalt-card-coral');
+        } else {
+          stageEl.classList.add('hidden');
+          btnEl.classList.remove('cobalt-card-coral');
+          btnEl.classList.add('cobalt-card', 'opacity-75', 'hover:opacity-100');
+        }
+      });
+
+      const labels = {
+        wheel: 'STAGE · WHEEL-01',
+        omikuji: 'STAGE · COOKIE-02',
+        kuji: 'STAGE · ICHIBAN-03',
+        gacha: 'STAGE · GACHAPON-04',
+      };
+      document.getElementById('stageCodeLabel').textContent = labels[mode];
+
+      if (mode === 'omikuji') {
+        const cookieBox = document.getElementById('fortuneCookieBox');
+        const slipCard = document.getElementById('omikujiResultStick');
+        if (cookieBox) cookieBox.classList.remove('cookie-cracked', 'cookie-wobble');
+        if (slipCard) slipCard.classList.add('hidden');
+      }
+      if (mode === 'kuji') {
+        const banner = document.getElementById('kujiLatestBanner');
+        if (banner) banner.classList.add('hidden');
+        generateKujiBoard();
+      }
+      if (mode === 'wheel') {
+        requestAnimationFrame(drawWheel);
+      }
+      if (mode === 'gacha') {
+        renderGachaDomeBalls();
+      }
+    }
+
+    function setQuickPrize(name) {
+      document.getElementById('prizeNameInput').value = name;
+      playTone(620, 'sine', 0.06);
+    }
+
+    // ==================== MODE 1: LUCKY WHEEL (3-COLOR PALETTE) ====================
+    function drawWheel() {
+      const canvas = document.getElementById('wheelCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const size = rect.width || 320;
+
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      ctx.scale(dpr, dpr);
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size / 2 - 4;
+
+      ctx.clearRect(0, 0, size, size);
+
+      const items =
+        eligibleParticipants.length > 0
+          ? eligibleParticipants.slice(0, 32)
+          : [
+              { handle: '@請先載入名單' },
+              { handle: '@點擊載入示範' },
+              { handle: '@幸運大轉盤' },
+              { handle: '@之七的球池' },
+              { handle: '@歐氣滿滿' },
+              { handle: '@一發入魂' },
+            ];
+
+      const sliceAngle = (2 * Math.PI) / items.length;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(wheelRotation);
+
+      items.forEach((item, i) => {
+        const startAngle = i * sliceAngle - Math.PI / 2;
+        const endAngle = startAngle + sliceAngle;
+
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, radius, startAngle, endAngle);
+        ctx.closePath();
+
+        // Pick from 3 colors, avoiding same color on last slice touching first slice
+        let colorIdx = i % WHEEL_3_COLORS.length;
+        if (i === items.length - 1 && items.length % WHEEL_3_COLORS.length === 1 && items.length > 1) {
+          colorIdx = 1;
+        }
+        const bgColor = WHEEL_3_COLORS[colorIdx];
+
+        ctx.fillStyle = bgColor;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#003366';
+        ctx.stroke();
+
+        ctx.save();
+        ctx.rotate(startAngle + sliceAngle / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = bgColor === '#005CAF' ? '#FFFFFF' : '#132A46';
+        const fontSize = items.length > 18 ? 10 : items.length > 10 ? 12 : 13;
+        ctx.font = `bold ${fontSize}px "Noto Sans TC", sans-serif`;
+        const label = item.handle.length > 14 ? item.handle.slice(0, 13) + '…' : item.handle;
+        ctx.fillText(label, radius - 14, 4);
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    function spinWheel() {
+      if (isDrawing) return;
+      if (eligibleParticipants.length === 0) {
+        showToast('球池是空的喔！請先載入示範名單或貼上帳號。', '⚠️');
+        return;
+      }
+
+      isDrawing = true;
+      const drawCount = parseInt(document.getElementById('drawCountSelect').value, 10);
+      const winners = drawWeightedWinners(drawCount);
+      const primaryWinner = winners[0];
+
+      const displayItems = eligibleParticipants.slice(0, 32);
+      const targetIdx = displayItems.findIndex(p => p.handle === primaryWinner.handle);
+      const sliceAngle = (2 * Math.PI) / displayItems.length;
+
+      const chosenSlice = targetIdx >= 0 ? targetIdx : Math.floor(Math.random() * displayItems.length);
+      const targetRotation =
+        wheelRotation +
+        Math.PI * 2 * (6 + Math.floor(Math.random() * 3)) -
+        ((wheelRotation % (Math.PI * 2)) + chosenSlice * sliceAngle + sliceAngle / 2);
+
+      const startRotation = wheelRotation;
+      const delta = targetRotation - startRotation;
+      const duration = 3800;
+      const startTime = performance.now();
+      let lastTickSlice = -1;
+
+      function animateSpin(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(elapsed / duration, 1);
+        const ease = 1 - Math.pow(1 - t, 3.3);
+        wheelRotation = startRotation + delta * ease;
+        drawWheel();
+
+        const currentSlice = Math.floor(((wheelRotation % (Math.PI * 2)) + Math.PI * 2) / sliceAngle);
+        if (currentSlice !== lastTickSlice) {
+          lastTickSlice = currentSlice;
+          playTone(780, 'triangle', 0.03, 0.08);
+          const pointer = document.getElementById('wheelPointer');
+          if (pointer) {
+            pointer.classList.remove('pointer-tick');
+            void pointer.offsetWidth;
+            pointer.classList.add('pointer-tick');
+          }
+        }
+
+        if (t < 1) {
+          requestAnimationFrame(animateSpin);
+        } else {
+          isDrawing = false;
+          finalizeWinners(winners, '🎡 幸運大轉盤');
+        }
+      }
+
+      requestAnimationFrame(animateSpin);
+    }
+
+    // ==================== MODE 2: LUCKY OMIKUJI TUBE ====================
+    function crackFortuneCookie() {
+      if (isDrawing) return;
+      if (eligibleParticipants.length === 0) {
+        showToast('球池是空的喔！請先載入示範名單或貼上帳號。', '⚠️');
+        return;
+      }
+
+      isDrawing = true;
+      const cookieBox = document.getElementById('fortuneCookieBox');
+      const slipCard = document.getElementById('omikujiResultStick');
+      slipCard.classList.add('hidden');
+      slipCard.classList.remove('fortune-slip-emerge');
+      cookieBox.classList.remove('cookie-cracked', 'cookie-wobble');
+      void cookieBox.offsetWidth;
+      cookieBox.classList.add('cookie-wobble');
+
+      let shakeStep = 0;
+      const shakeTimer = setInterval(() => {
+        playTone(340 + (shakeStep % 2) * 110, 'triangle', 0.05, 0.09);
+        shakeStep++;
+      }, 135);
+
+      setTimeout(() => {
+        clearInterval(shakeTimer);
+        cookieBox.classList.remove('cookie-wobble');
+        cookieBox.classList.add('cookie-cracked');
+
+        // Bamboo stick pop-up chime
+        playTone(680, 'triangle', 0.07, 0.12);
+        setTimeout(() => playTone(960, 'sine', 0.11, 0.13), 75);
+
+        const drawCount = parseInt(document.getElementById('drawCountSelect').value, 10);
+        const winners = drawWeightedWinners(drawCount);
+
+        document.getElementById('omikujiStickNo').textContent = String(Math.floor(Math.random() * 99) + 1).padStart(2, '0');
+        document.getElementById('omikujiStickWinner').textContent = winners.map(w => w.handle).join('、');
+        slipCard.classList.remove('hidden');
+
+        setTimeout(() => {
+          isDrawing = false;
+          finalizeWinners(winners, '🎋 幸運籤筒');
+        }, 700);
+      }, 1150);
+    }
+
+    // ==================== MODE 3: ICHIBAN KUJI HORIZONTAL PULL TICKETS ====================
+    function generateKujiBoard() {
+      const grid = document.getElementById('kujiGrid');
+      if (!grid) return;
+
+      const count = Math.min(Math.max(eligibleParticipants.length, 6), 9);
+      const ranks = ['A賞', 'B賞', 'C賞', 'D賞', 'E賞', '特別賞', '球池賞', '幸運賞', '隱藏賞'];
+
+      let html = '';
+      for (let i = 0; i < count; i++) {
+        const rankLabel = ranks[i % ranks.length];
+
+        html += `
+          <div id="kuji-ticket-${i}" onclick="tearKujiTicket(${i})" class="kuji-ticket relative h-24 select-none rounded overflow-hidden border border-[#38D9C6]/40">
+            <!-- Always-Readable Prize & Winner Card Underneath -->
+            <div class="kuji-winner-reveal w-full h-full bg-[#F8FAFC] text-[#132A46] flex items-stretch">
+              <div class="w-16 bg-[#005CAF] text-white flex flex-col items-center justify-center p-1.5 shrink-0 border-r border-dashed border-white/70">
+                <span class="font-pixel text-[10px] text-[#9EE8E5]">RANK</span>
+                <span class="font-black text-sm leading-tight mt-0.5">${rankLabel}</span>
+              </div>
+              <div class="flex-1 px-3.5 py-2 flex flex-col justify-center bg-gradient-to-r from-[#FFFFFF] to-[#E0F7FA] min-w-0">
+                <span class="font-pixel text-[10px] text-[#00AA90] font-bold">★ 中獎帳號 ★</span>
+                <div id="kuji-winner-${i}" class="font-black text-sm sm:text-base text-[#005CAF] truncate mt-0.5">
+                  ???
+                </div>
+              </div>
+            </div>
+
+            <!-- Ichiban Kuji Outer Sleeve Matching Reference Image -->
+            <div class="kuji-outer-sleeve absolute inset-0 z-10 bg-[#FB9966] border-2 border-[#FAF6EE] rounded flex items-stretch overflow-hidden shadow-md">
+              <!-- Left Pull-Tab Strip: PULL + 撕開這裡 + Coral Triangle -->
+              <div class="w-14 bg-[#FAF6EE] text-[#005CAF] flex flex-col items-center justify-between py-2 px-1 shrink-0 border-r-[3px] border-dashed border-[#00AA90]">
+                <span class="font-pixel text-[9px] font-black tracking-wider text-[#005CAF] leading-none">PULL</span>
+                <div class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-black text-[#132A46] leading-none">
+                  <span>撕</span>
+                  <span>開</span>
+                  <span>這</span>
+                  <span>裡</span>
+                </div>
+                <span class="text-[10px] text-[#FB9966] leading-none">▶</span>
+              </div>
+
+              <!-- Right Coral Main Flap with Inner Dashed Border -->
+              <div class="flex-1 relative p-2 flex items-center min-w-0 bg-gradient-to-r from-[#FBA172] to-[#F78E5A]">
+                <div class="w-full h-full border border-dashed border-[#FAF6EE]/85 rounded-xs px-3 py-1.5 flex flex-col justify-center min-w-0">
+                  <div class="inline-flex items-center self-start bg-[#FAF6EE]/90 text-[#005CAF] font-pixel font-bold text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-xs shadow-2xs">
+                    一番賞 · NO.${String(i + 1).padStart(2, '0')}
+                  </div>
+                  <div class="mt-1.5 font-black text-xs sm:text-sm text-[#132A46] truncate">
+                    點擊撕開抽獎
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      grid.innerHTML = html;
+    }
+
+    function tearKujiTicket(index) {
+      if (isDrawing) return;
+      if (eligibleParticipants.length === 0) {
+        showToast('球池是空的喔！請先載入示範名單或貼上帳號。', '⚠️');
+        return;
+      }
+
+      const card = document.getElementById(`kuji-ticket-${index}`);
+      if (!card || card.classList.contains('torn')) return;
+
+      isDrawing = true;
+      const drawCount = parseInt(document.getElementById('drawCountSelect').value, 10);
+      const winners = drawWeightedWinners(drawCount);
+      const winnerHandles = winners.map(w => w.handle).join('、');
+
+      const winnerEl = document.getElementById(`kuji-winner-${index}`);
+      if (winnerEl) {
+        winnerEl.textContent = winnerHandles;
+      }
+      const banner = document.getElementById('kujiLatestBanner');
+      const bannerText = document.getElementById('kujiLatestWinnerText');
+      if (banner && bannerText) {
+        bannerText.textContent = winnerHandles;
+        banner.classList.remove('hidden');
+      }
+
+      // 先播放外層封套向右滑開淡出的撕開動畫
+      card.classList.add('torn');
+      playTone(420, 'sawtooth', 0.08, 0.1);
+      setTimeout(() => playTone(620, 'sawtooth', 0.1, 0.1), 90);
+
+      // 封套滑開後彈出中獎通知與彩帶
+      setTimeout(() => {
+        isDrawing = false;
+        finalizeWinners(winners, '🎫 一番賞撕撕樂');
+      }, 620);
+    }
+
+    function pickRandomKujiTicket() {
+      const untorn = Array.from(document.querySelectorAll('.kuji-ticket:not(.torn)'));
+      if (untorn.length === 0) {
+        generateKujiBoard();
+        setTimeout(() => tearKujiTicket(0), 150);
+        return;
+      }
+      const chosen = untorn[Math.floor(Math.random() * untorn.length)];
+      const idx = parseInt(chosen.id.replace('kuji-ticket-', ''), 10);
+      tearKujiTicket(idx);
+    }
+
+    // ==================== MODE 4: GEOMETRIC BOX GACHAPON ====================
+    function renderGachaDomeBalls() {
+      const container = document.getElementById('gachaBallsContainer');
+      if (!container) return;
+
+      const positions = [
+        { left: '10%', bottom: '18px', color: '#FB9966' },
+        { left: '28%', bottom: '14px', color: '#00AA90' },
+        { left: '48%', bottom: '18px', color: '#005CAF' },
+        { left: '68%', bottom: '15px', color: '#FFE66D' },
+        { left: '18%', bottom: '48px', color: '#00AA90' },
+        { left: '40%', bottom: '50px', color: '#FB9966' },
+        { left: '60%', bottom: '46px', color: '#38D9C6' },
+      ];
+
+      container.innerHTML = positions
+        .map(
+          (pos, idx) => `
+          <div class="gacha-capsule absolute w-10 h-10 rounded-full border-2 border-white/95 overflow-hidden shadow-md"
+               style="left:${pos.left};bottom:${pos.bottom};animation-delay:${idx * 0.05}s;">
+            <div class="h-1/2 border-b border-white/75" style="background:${pos.color};"></div>
+            <div class="h-1/2 bg-white/95"></div>
+          </div>`
+        )
+        .join('');
+    }
+
+    function turnGachaCrank() {
+      if (isDrawing) return;
+      if (eligibleParticipants.length === 0) {
+        showToast('球池是空的喔！請先載入示範名單或貼上帳號。', '⚠️');
+        return;
+      }
+
+      isDrawing = true;
+      const machineFrame = document.getElementById('gachaMachineFrame');
+      const balls = document.querySelectorAll('.gacha-capsule');
+      const dropped = document.getElementById('droppedCapsule');
+
+      dropped.classList.add('hidden');
+      dropped.classList.remove('capsule-dropped');
+      balls.forEach(b => {
+        b.classList.remove('churning-ball');
+        void b.offsetWidth;
+        b.classList.add('churning-ball');
+      });
+      if (machineFrame) {
+        machineFrame.classList.remove('gacha-shaking');
+        void machineFrame.offsetWidth;
+        machineFrame.classList.add('gacha-shaking');
+      }
+
+      let clicks = 0;
+      const crankTimer = setInterval(() => {
+        playTone(300 + clicks * 45, 'square', 0.05, 0.1);
+        clicks++;
+      }, 150);
+
+      setTimeout(() => {
+        clearInterval(crankTimer);
+        balls.forEach(b => b.classList.remove('churning-ball'));
+        if (machineFrame) machineFrame.classList.remove('gacha-shaking');
+
+        const drawCount = parseInt(document.getElementById('drawCountSelect').value, 10);
+        const winners = drawWeightedWinners(drawCount);
+
+        const capColor = WHEEL_3_COLORS[Math.floor(Math.random() * WHEEL_3_COLORS.length)];
+        document.getElementById('droppedCapTop').style.background = capColor;
+        dropped.classList.remove('hidden', 'capsule-dropped');
+        void dropped.offsetWidth;
+        dropped.classList.add('capsule-dropped');
+        playTone(880, 'sine', 0.15, 0.15);
+
+        setTimeout(() => {
+          isDrawing = false;
+          finalizeWinners(winners, '🔮 方箱扭蛋機');
+        }, 680);
+      }, 1450);
+    }
+
+    // ==================== FINALIZE WINNERS & ANNOUNCEMENT ====================
+    function finalizeWinners(winners, modeLabel) {
+      if (!winners || winners.length === 0) return;
+
+      const prizeName = document.getElementById('prizeNameInput').value.trim() || '幸運獎項';
+      const nowStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+
+      winners.forEach(w => {
+        winnerHistory.unshift({
+          prize: prizeName,
+          mode: modeLabel,
+          handle: w.handle,
+          like: w.like,
+          rt: w.rt,
+          reply: w.reply,
+          time: nowStr,
+        });
+      });
+
+      playWinFanfare();
+      launchConfetti();
+      renderWinnerHistory();
+      updateAnnouncementText();
+      recalculatePool();
+
+      document.getElementById('modalPrizeName').textContent = prizeName;
+      document.getElementById('modalWinnersContainer').innerHTML = winners
+        .map(
+          w => `
+          <div class="cobalt-card px-4 py-2.5 flex items-center justify-between">
+            <span class="font-black text-base sm:text-lg text-[#FFE66D]">${w.handle}</span>
+            <span class="text-xs font-bold bg-[#003366] px-2 py-0.5 rounded">
+              ${w.like ? '❤️' : ''}${w.rt ? '🔁' : ''}${w.reply ? '💬' : ''}
+            </span>
+          </div>`
+        )
+        .join('');
+
+      document.getElementById('winnerModal').classList.remove('hidden');
+    }
+
+    function closeWinnerModal() {
+      document.getElementById('winnerModal').classList.add('hidden');
+      // 關閉中獎通知後，將已撕開的一番賞籤紙復原為可再次抽獎的完整狀態
+      document.querySelectorAll('.kuji-ticket.torn').forEach(ticket => {
+        ticket.classList.remove('torn');
+      });
+    }
+
+    function renderWinnerHistory() {
+      const container = document.getElementById('winnerHistoryList');
+      document.getElementById('winnerTotalBadge').textContent = winnerHistory.length;
+      document.getElementById('tabWinnerCount').textContent = winnerHistory.length;
+
+      if (winnerHistory.length === 0) {
+        container.innerHTML = `
+          <div class="cobalt-card p-6 text-center text-[#9EE8E5]/70 text-xs sm:text-sm">
+            尚未抽出得獎者，快去上方選擇一種抽獎儀式開抽吧！
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = winnerHistory
+        .map(
+          (item, i) => `
+          <div class="cobalt-card p-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-1.5">
+                <span class="bg-[#FB9966] text-[#132A46] text-[11px] font-bold px-2 py-0.5 rounded">
+                  ${item.prize}
+                </span>
+                <span class="text-[11px] text-[#9EE8E5]">${item.mode} ・ ${item.time}</span>
+              </div>
+              <div class="font-black text-sm sm:text-base text-[#FFE66D]">
+                ${item.handle}
+              </div>
+            </div>
+            <button onclick="removeWinnerEntry(${i})" class="text-xs text-[#9EE8E5] hover:text-[#FB9966] px-2 py-1">
+              刪除
+            </button>
+          </div>`
+        )
+        .join('');
+    }
+
+    function removeWinnerEntry(idx) {
+      winnerHistory.splice(idx, 1);
+      renderWinnerHistory();
+      updateAnnouncementText();
+      recalculatePool();
+    }
+
+    function clearWinnerHistory() {
+      winnerHistory = [];
+      renderWinnerHistory();
+      updateAnnouncementText();
+      recalculatePool();
+      showToast('已清除得獎紀錄！', '🧹');
+    }
+
+    function updateAnnouncementText() {
+      const textarea = document.getElementById('announcementTextarea');
+      if (winnerHistory.length === 0) {
+        textarea.value = `🎉 感謝大家熱情參與本次抽獎活動！\n✨ 幸運得獎名單公布如下：\n（抽出得獎者後將自動填入 @帳號 與獎項名稱）\n\n請得獎者於 48 小時內私訊聯絡領獎唷～♥`;
+        return;
+      }
+
+      const reversed = [...winnerHistory].reverse();
+      const lines = reversed.map(w => `🎁 ${w.prize} ➔ ${w.handle}`);
+      textarea.value = `🎉 感謝大家參與本次 X 抽獎活動！\n從志強的大球池裡抽出以下幸運得獎者：\n\n${lines.join('\n')}\n\n恭喜以上得獎的小夥伴！請於 48 小時內私訊聯絡我領取獎品唷～✨`;
+    }
+
+    function copyAnnouncement() {
+      const textarea = document.getElementById('announcementTextarea');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        playTone(784, 'sine', 0.1);
+        showToast('已複製中獎公告！可直接貼到 X 回覆囉！', '📋');
+      } catch (e) {
+        showToast('請手動全選文字框並按 Ctrl+C 複製', '⚠️');
+      }
+    }
+
+    // ==================== CSV & HELPER MODAL ====================
+    function exportParticipantsCSV() {
+      if (eligibleParticipants.length === 0) {
+        showToast('目前沒有可匯出的名單！', '⚠️');
+        return;
+      }
+      const header = '帳號,按愛心,轉推,留言,籤數\n';
+      const rows = eligibleParticipants
+        .map(p => `${p.handle},${p.like ? '是' : '否'},${p.rt ? '是' : '否'},${p.reply ? '是' : '否'},${p.tickets}`)
+        .join('\n');
+      const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `zichi_twitter_raffle_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已匯出 CSV 名單檔案！', '📥');
+    }
+
+    function openHelperModal() {
+      document.getElementById('helperModal').classList.remove('hidden');
+    }
+
+    function closeHelperModal() {
+      document.getElementById('helperModal').classList.add('hidden');
+    }
+
+    function copyHelperScript() {
+      const box = document.getElementById('helperScriptBox');
+      box.select();
+      document.execCommand('copy');
+      showToast('已複製控制台抓取小工具！', '🛠️');
+    }
+
+    // ==================== CONFETTI ====================
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const particles = Array.from({ length: 90 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 120,
+        vx: (Math.random() - 0.5) * 6,
+        vy: 3 + Math.random() * 5,
+        size: 7 + Math.random() * 7,
+        color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+        rot: Math.random() * 360,
+        rotSpeed: (Math.random() - 0.5) * 10,
+        isCircle: Math.random() > 0.45,
+      }));
+
+      let frames = 0;
+      function step() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.08;
+          p.rot += p.rotSpeed;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 1;
+
+          if (p.isCircle) {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+          }
+          ctx.restore();
+        });
+
+        frames++;
+        if (frames < 150) {
+          requestAnimationFrame(step);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    // ==================== INIT ====================
+    window.addEventListener('resize', () => {
+      if (currentDrawMode === 'wheel') drawWheel();
+    });
+
+    window.onload = function () {
+      updateAnnouncementText();
+      loadDemoData();
+      generateKujiBoard();
+      renderGachaDomeBalls();
+    };
+  </script>
+</body>
+</html>
