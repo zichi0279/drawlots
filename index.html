@@ -1,2206 +1,2088 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>志強抽獎大球池 ⋮ 抽獎機 ⋮</title>
+  <title>推文抽獎器（X / Twitter Giveaway Picker）</title>
+  <!-- 載入 Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;500;700;900&family=VT323&display=swap" rel="stylesheet">
+  <!-- 載入 Inter 與繁體中文字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
   <style>
-    :root {
-      --coral: #FB9966;
-      --coral-hover: #FFAD80;
-      --teal: #00AA90;
-      --teal-dark: #007E7A;
-      --cobalt: #005CAF;
-      --cobalt-deep: #00478A;
-      --cobalt-panel: rgba(0, 82, 160, 0.88);
-      --glass-teal: rgba(14, 152, 146, 0.72);
-      --cream-text: #F4F9FC;
-      --muted-cyan: #9EE8E5;
-      --border-coral: #FB9966;
-      --border-cyan: #38D9C6;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
     body {
-      font-family: 'Noto Sans TC', sans-serif;
-      color: var(--cream-text);
-      min-height: 100vh;
-      overflow-x: hidden;
-      /* Dreamcore Poolcore Deep Underwater Tile Grid */
-      background-color: #145369;
-      background-image:
-        radial-gradient(circle at 18% 22%, rgba(0, 170, 144, 0.38) 0%, transparent 45%),
-        radial-gradient(circle at 82% 75%, rgba(0, 92, 175, 0.5) 0%, transparent 50%),
-        linear-gradient(to right, rgba(255, 255, 255, 0.14) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.14) 1px, transparent 1px),
-        linear-gradient(135deg, #276E7D 0%, #154B66 50%, #0E3752 100%);
-      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px, 100% 100%;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #060911;
+      color: #f1f5f9;
     }
-
-    .font-pixel {
-      font-family: 'DotGothic16', 'VT323', monospace;
-      letter-spacing: 0.05em;
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
     }
-
-    /* Blurred Underwater Ball-Pit Orbs in Background */
-    .pool-orb {
-      position: fixed;
-      border-radius: 50%;
-      pointer-events: none;
-      z-index: 0;
-      filter: blur(2px);
-      animation: underwaterFloat 9s ease-in-out infinite;
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
     }
-    @keyframes underwaterFloat {
-      0%, 100% { transform: translateY(0px) scale(1); }
-      50% { transform: translateY(-18px) scale(1.03); }
-    }
-
-    /* Main Paint Window Shell (Translucent Glass Style) */
-    .paint-window {
-      background: linear-gradient(180deg, rgba(16, 143, 152, 0.56) 0%, rgba(18, 164, 142, 0.56) 55%, rgba(25, 175, 134, 0.6) 100%);
-      backdrop-filter: blur(14px) saturate(135%);
-      -webkit-backdrop-filter: blur(14px) saturate(135%);
-      border: 2px solid var(--coral);
-      box-shadow:
-        0 0 0 1px rgba(0, 40, 70, 0.55),
-        0 18px 50px rgba(3, 25, 45, 0.58),
-        inset 0 0 24px rgba(56, 217, 198, 0.25);
-      border-radius: 4px;
-      overflow: hidden;
-    }
-
-    /* Coral Classic Paint Titlebar */
-    .paint-titlebar {
-      background: linear-gradient(90deg, rgba(251, 153, 102, 0.94) 0%, rgba(247, 141, 86, 0.94) 100%);
-      backdrop-filter: blur(8px);
-      color: #132A46;
-      padding: 6px 10px;
-      border-bottom: 2px solid #C86432;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      user-select: none;
-    }
-
-    .paint-win-ctrl {
-      width: 22px;
-      height: 20px;
-      background: #E8EFF5;
-      border: 1.5px solid #1E3A5F;
-      box-shadow: inset -1px -1px 0 #94A3B8, inset 1px 1px 0 #FFFFFF;
-      color: #132A46;
-      font-size: 11px;
-      font-weight: 900;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    .paint-win-ctrl:active {
-      box-shadow: inset 1px 1px 0 #64748B;
-    }
-
-    /* Top Folder Tabs Bar */
-    .paint-tabs-bar {
-      background: rgba(11, 118, 132, 0.48);
-      backdrop-filter: blur(10px);
-      border-bottom: 1.5px solid rgba(251, 153, 102, 0.65);
-      padding: 6px 12px 0 12px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .paint-tab {
-      padding: 6px 14px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      border: 1.5px solid rgba(56, 217, 198, 0.55);
-      border-bottom: none;
-      border-radius: 4px 4px 0 0;
-      background: rgba(0, 78, 148, 0.72);
-      color: #CBEBF2;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .paint-tab:hover {
-      background: rgba(0, 98, 180, 0.9);
-      color: #FFFFFF;
-    }
-    .paint-tab.active {
-      background: #FB9966;
-      color: #132A46;
-      border-color: #FB9966;
-    }
-
-    /* Deep Cobalt Inner Panels (Translucent Glass Style) */
-    .cobalt-card {
-      background: rgba(0, 76, 150, 0.54);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(94, 224, 212, 0.45);
-      border-radius: 6px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    }
-
-    .cobalt-card-coral {
-      background: rgba(0, 76, 150, 0.68);
-      backdrop-filter: blur(12px);
-      border: 1.5px solid rgba(251, 153, 102, 0.9);
-      border-radius: 6px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 14px rgba(251, 153, 102, 0.25);
-    }
-
-    .teal-subframe {
-      background: rgba(10, 128, 124, 0.24);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(251, 153, 102, 0.5);
-      border-radius: 6px;
-    }
-
-    /* Crisp Retro Action Buttons */
-    .pool-btn-coral {
-      background: #FB9966;
-      color: #132A46;
-      border: 1px solid #FFD1B8;
-      border-radius: 4px;
-      font-weight: 700;
-      box-shadow: 0 2px 0 #9E471E;
-      transition: all 0.12s ease;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    .pool-btn-coral:hover:not(:disabled) {
-      background: #FFAE82;
-      transform: translateY(-1px);
-    }
-    .pool-btn-coral:active:not(:disabled) {
-      transform: translateY(1px);
-      box-shadow: 0 0 0 #9E471E;
-    }
-
-    .pool-btn-teal {
-      background: #00AA90;
-      color: #FFFFFF;
-      border: 1px solid #72F2DF;
-      border-radius: 4px;
-      font-weight: 700;
-      box-shadow: 0 2px 0 #005B4D;
-      transition: all 0.12s ease;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    .pool-btn-teal:hover:not(:disabled) {
-      background: #00C4A7;
-      transform: translateY(-1px);
-    }
-    .pool-btn-teal:active:not(:disabled) {
-      transform: translateY(1px);
-      box-shadow: 0 0 0 #005B4D;
-    }
-
-    .pool-btn-cobalt {
-      background: #005CAF;
-      color: #E2F4FF;
-      border: 1px solid rgba(92, 200, 255, 0.65);
-      border-radius: 4px;
-      font-weight: 700;
-      box-shadow: 0 2px 0 #003161;
-      transition: all 0.12s ease;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    .pool-btn-cobalt:hover:not(:disabled) {
-      background: #0B70C9;
-      color: #FFFFFF;
-    }
-    .pool-btn-cobalt:active:not(:disabled) {
-      transform: translateY(1px);
-      box-shadow: 0 0 0 #003161;
-    }
-
-    /* Dark Cobalt Inputs */
-    .pool-input {
-      background: rgba(0, 48, 96, 0.58);
-      backdrop-filter: blur(6px);
-      border: 1.5px solid rgba(94, 224, 212, 0.5);
-      color: #F0F9FF;
-      border-radius: 4px;
-    }
-    .pool-input:focus {
-      outline: none;
-      border-color: #FB9966;
-      box-shadow: 0 0 0 2px rgba(251, 153, 102, 0.25);
-    }
-
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(0, 48, 96, 0.6);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #FB9966;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #00AA90;
-    }
-
-    /* ==================== REFINED DRAW ANIMATIONS ==================== */
-    /* 1. Wheel Glow */
-    .wheel-halo {
-      box-shadow:
-        0 0 0 6px #00478A,
-        0 0 0 9px #FB9966,
-        0 0 32px rgba(0, 170, 144, 0.55);
-    }
-    /* 2. Lucky Omikuji Tube Shake & Fortune Stick Rise Animation */
-    @keyframes tubeShake {
-      0%, 100% { transform: rotate(0deg) translate(0, 0); }
-      20% { transform: rotate(-9deg) translate(-4px, -2px); }
-      40% { transform: rotate(9deg) translate(4px, -3px); }
-      60% { transform: rotate(-7deg) translate(-3px, 1px); }
-      80% { transform: rotate(7deg) translate(3px, -2px); }
-    }
-    .cookie-wobble {
-      animation: tubeShake 0.48s ease-in-out infinite;
-    }
-    .cookie-left-half, .cookie-right-half {
-      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
-      transform-origin: center center;
-    }
-    .cookie-cracked .cookie-left-half {
-      transform: translateY(-10px) rotate(-4deg);
-    }
-    .cookie-cracked .cookie-right-half {
-      transform: translateY(4px);
-    }
-    @keyframes slipPopOut {
-      0% { transform: translateY(28px) scale(0.88); opacity: 0; }
-      70% { transform: translateY(-6px) scale(1.03); opacity: 1; }
-      100% { transform: translateY(0) scale(1); opacity: 1; }
-    }
-    .fortune-slip-emerge {
-      animation: slipPopOut 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    /* 3. Ichiban Kuji Horizontal Pull-Tab Ticket */
-    .kuji-ticket {
-      cursor: pointer;
-      transition: transform 0.2s ease;
-    }
-    .kuji-ticket:hover:not(.torn) {
-      transform: translateY(-2px);
-    }
-    .kuji-outer-sleeve {
-      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
-    }
-    .kuji-ticket.torn .kuji-outer-sleeve {
-      transform: translateX(78%) rotate(3deg);
-      opacity: 0.18;
-      pointer-events: none;
-    }
-    .kuji-winner-reveal {
-      opacity: 0;
-      transform: scale(0.95);
-      transition: opacity 0.4s ease 0.15s, transform 0.4s ease 0.15s;
-    }
-    .kuji-ticket.torn .kuji-winner-reveal {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    /* 4. Geometric Box Gachapon Machine */
-    @keyframes ballChurn {
-      0%, 100% { transform: translate(0, 0) rotate(0deg); }
-      25% { transform: translate(-6px, -11px) rotate(-20deg); }
-      50% { transform: translate(8px, -14px) rotate(24deg); }
-      75% { transform: translate(-4px, -6px) rotate(-12deg); }
-    }
-    .churning-ball {
-      animation: ballChurn 0.32s ease-in-out infinite;
-    }
-    @keyframes leverPull {
-      0% { transform: rotate(0deg); }
-      45% { transform: rotate(42deg); }
-      100% { transform: rotate(0deg); }
-    }
-    .pulling-lever {
-      transform-origin: bottom center;
-      animation: leverPull 0.65s ease-in-out 2;
-    }
-    @keyframes reelSpin {
-      0% { background-position-y: 0px; }
-      100% { background-position-y: 120px; }
-    }
-    .spinning-reel {
-      animation: reelSpin 0.25s linear infinite;
-    }
-    @keyframes capsulePopOut {
-      0% { transform: scale(0.3) rotate(-45deg); opacity: 0; }
-      65% { transform: scale(1.08) rotate(12deg); opacity: 1; }
-      100% { transform: scale(1) rotate(0deg); opacity: 1; }
-    }
-    .capsule-dropped {
-      animation: capsulePopOut 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-    }
-
-    /* Modal Pop */
-    @keyframes modalAppear {
-      0% { transform: scale(0.85) translateY(12px); opacity: 0; }
-      100% { transform: scale(1) translateY(0); opacity: 1; }
-    }
-    .animate-modal {
-      animation: modalAppear 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    .animate-popIn {
+      animation: popIn 0.25s ease-out forwards;
     }
   </style>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#060911',
+            surface: '#0d1322',
+            surfaceElev: '#131c31'
+          }
+        }
+      }
+    };
+  </script>
 </head>
-<body class="py-3 sm:py-6 px-2 sm:px-5">
+<body class="min-h-screen bg-obsidian text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <!-- Toast 通知橫幅 -->
+  <div id="toastBanner" class="hidden fixed top-4 right-4 z-50 max-w-md w-[calc(100vw-2rem)] sm:w-auto">
+    <div id="toastContent" class="flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-md text-sm font-medium bg-surfaceElev/95 border-sky-400/40 text-sky-100">
+      <span id="toastIcon">ℹ️</span>
+      <span id="toastMessage" class="flex-1"></span>
+      <button id="toastClose" type="button" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded-lg cursor-pointer">✕</button>
+    </div>
+  </div>
 
-  <!-- Blurred Poolcore Floating Orbs -->
-  <div class="pool-orb" style="width:140px;height:140px;background:radial-gradient(circle at 30% 30%, #FB9966, #9E471E);top:12%;left:4%;opacity:0.42;animation-delay:0s;"></div>
-  <div class="pool-orb" style="width:110px;height:110px;background:radial-gradient(circle at 30% 30%, #00AA90, #004D40);bottom:14%;left:11%;opacity:0.48;animation-delay:2s;"></div>
-  <div class="pool-orb" style="width:160px;height:160px;background:radial-gradient(circle at 30% 30%, #4CC9F0, #005CAF);top:24%;right:5%;opacity:0.38;animation-delay:1.2s;"></div>
-  <div class="pool-orb" style="width:95px;height:95px;background:radial-gradient(circle at 30% 30%, #FFE66D, #D97706);bottom:18%;right:14%;opacity:0.35;animation-delay:3.1s;"></div>
-
-  <!-- Confetti Canvas -->
-  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
-
-  <!-- ==================== MAIN RETRO PAINT WINDOW ==================== -->
-  <main class="relative z-10 max-w-5xl mx-auto paint-window">
-
-    <!-- 1. Coral Classic Paint Titlebar -->
-    <div class="paint-titlebar">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="w-4 h-4 bg-[#E0F2FE] border border-[#132A46] inline-flex items-center justify-center shrink-0">
-          <span class="w-2 h-2 bg-[#FB9966] rounded-full"></span>
-        </span>
-        <h1 class="font-pixel text-sm sm:text-base font-bold tracking-wide truncate">
-          志強的抽獎大球池 ⋮ Twitter 抽獎機 ⋮ - Paint
-        </h1>
+  <!-- 頂部導覽列 -->
+  <header class="border-b border-slate-800/80 bg-surface/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400 via-indigo-500 to-violet-600 flex items-center justify-center text-white font-extrabold text-lg shadow-lg shadow-sky-500/20 shrink-0">
+          𝕏
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">
+            推文抽獎器（X / Twitter Giveaway Picker）
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-400 truncate">
+            推文網址識別 · 智慧名單整理 · 回覆 / 轉發 / 愛心 / 追蹤多條件篩選
+          </p>
+        </div>
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="soundToggleBtn" onclick="toggleSound()" class="paint-win-ctrl w-auto px-1.5 font-pixel text-[10px]" title="切換音效">
-          🔊 ON
+      <div class="flex items-center gap-2 flex-wrap">
+        <button
+          type="button"
+          data-scroll-target="tweetUrlSection"
+          class="px-3 py-2 rounded-xl text-xs font-semibold bg-surfaceElev hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition cursor-pointer"
+        >
+          識別網址
         </button>
-        <span class="paint-win-ctrl">_</span>
-        <span class="paint-win-ctrl">□</span>
-        <span class="paint-win-ctrl bg-[#FB9966]">×</span>
+        <button
+          type="button"
+          data-scroll-target="dataImportSection"
+          class="px-3 py-2 rounded-xl text-xs font-semibold bg-surfaceElev hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition cursor-pointer"
+        >
+          匯入名單
+        </button>
+        <button
+          type="button"
+          id="btnLoadSampleTop"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white shadow-md shadow-sky-500/20 transition cursor-pointer"
+        >
+          一鍵載入範例
+        </button>
       </div>
     </div>
+  </header>
 
-    <!-- 2. Clean Folder Tabs Navigation (View Switcher) -->
-    <nav class="paint-tabs-bar">
-      <button onclick="switchMainTab('raffle')" id="nav-raffle" class="paint-tab active font-pixel">
-        抽獎機 / RAFFLE
-      </button>
-      <button onclick="switchMainTab('twitter')" id="nav-twitter" class="paint-tab font-pixel">
-        推特名單 / TWITTER (<span id="tabPoolCount">0</span>)
-      </button>
-      <button onclick="switchMainTab('winners')" id="nav-winners" class="paint-tab font-pixel">
-        中獎榜單 / WINNERS (<span id="tabWinnerCount">0</span>)
-      </button>
-      <button onclick="openHelperModal()" class="paint-tab font-pixel ml-auto">
-        抓取工具 / HELPER
-      </button>
-    </nav>
-
-    <!-- 3. Inner Workspace Body -->
-    <div class="p-4 sm:p-6 space-y-5">
-
-      <!-- Minimal EVENT Status Bar -->
-      <div class="cobalt-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span class="bg-[#00AA90] text-[#062825] font-pixel font-bold px-2 py-0.5 rounded text-xs tracking-wider shrink-0">
-            EVENT
-          </span>
-          <span class="text-[#FB9966] font-bold shrink-0">▶</span>
-          <span class="text-[#E0F7FA] truncate" id="eventBannerText">
-            你跌進了志強的抽獎大球池。選擇今天的抽獎儀式，開始公平開抽！
-          </span>
+  <!-- 主內容容器 -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- 平台限制說明 -->
+    <section class="rounded-2xl bg-amber-500/10 border border-amber-400/30 p-4 text-xs text-amber-100/90 leading-relaxed">
+      <div class="flex items-start gap-2.5">
+        <span class="text-base shrink-0">🛡️</span>
+        <div class="space-y-1">
+          <p class="font-bold text-amber-200">瀏覽器同源政策（CORS）與平台權限說明</p>
+          <p>
+            由於瀏覽器安全限制與 X/Twitter 登入權限驗證，本網頁無法直接跨網域抓取完整回覆、轉發、愛心或追蹤名單。建議先貼上推文網址識別資訊，再使用專屬 Console 腳本或匯入 JSON / CSV / 貼上名單進行自動整理與篩選。
+          </p>
         </div>
-        <button onclick="switchMainTab('twitter')" class="font-pixel text-xs text-[#72F2DF] hover:text-[#FB9966] underline underline-offset-4 shrink-0 cursor-pointer">
-          管理名單 →
+      </div>
+    </section>
+
+    <!-- KPI 統計列 -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="rounded-2xl bg-surface border border-slate-800/90 p-4">
+        <p class="text-xs text-slate-400 font-medium">已整理紀錄總數</p>
+        <p id="statTotalRaw" class="text-2xl sm:text-3xl font-extrabold text-white mt-1 font-mono">0</p>
+        <p class="text-[11px] text-slate-500 mt-1">含合併與清理後紀錄</p>
+      </div>
+
+      <div class="rounded-2xl bg-surface border border-slate-800/90 p-4">
+        <p class="text-xs text-slate-400 font-medium">符合資格候選人</p>
+        <p id="statEligibleUnique" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1 font-mono">0</p>
+        <p id="statEntriesDetail" class="text-[11px] text-slate-400 mt-1 font-mono">抽獎籤數：0 籤</p>
+      </div>
+
+      <div class="rounded-2xl bg-surface border border-slate-800/90 p-4">
+        <p class="text-xs text-slate-400 font-medium">未符合條件名單</p>
+        <p id="statIneligible" class="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-1 font-mono">0</p>
+        <p class="text-[11px] text-slate-500 mt-1">可切換分頁查看缺漏原因</p>
+      </div>
+
+      <div class="rounded-2xl bg-surface border border-slate-800/90 p-4">
+        <p class="text-xs text-slate-400 font-medium">目前已抽出名額</p>
+        <p id="statWinnersCount" class="text-2xl sm:text-3xl font-extrabold text-sky-400 mt-1 font-mono">0</p>
+        <p id="statQuotaHint" class="text-[11px] text-slate-400 mt-1 font-mono">預計抽出 1 名</p>
+      </div>
+    </section>
+
+    <!-- 推文網址識別區 -->
+    <section id="tweetUrlSection" class="rounded-2xl bg-surface border border-slate-800/90 p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+            <span>🔗</span>
+            <span>步驟 1：貼上推文網址識別資訊</span>
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            自動解析主辦帳號（@handle）、推文 ID 與標準化連結，並同步至下方 Console 腳本與主辦排除設定。
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="btnFillDemoTweetUrl"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-surfaceElev hover:bg-slate-800 text-sky-300 border border-sky-500/30 transition cursor-pointer"
+          >
+            填入範例網址
+          </button>
+          <button
+            type="button"
+            id="btnClearTweetUrl"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-surfaceElev hover:bg-slate-800 text-slate-300 border border-slate-700 transition cursor-pointer"
+          >
+            清除網址
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <input
+          id="tweetUrlInput"
+          type="url"
+          placeholder="例如：https://x.com/your_brand_tw/status/1867890123456789012"
+          class="flex-1 rounded-xl bg-obsidian border border-slate-700/90 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-xs sm:text-sm text-white font-mono"
+        />
+        <button
+          type="button"
+          id="btnParseTweetUrl"
+          class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 transition shrink-0 cursor-pointer"
+        >
+          立即識別推文
         </button>
       </div>
 
-      <!-- ==================== VIEW 1: INTERACTIVE RAFFLE STAGE ==================== -->
-      <section id="sec-raffle" class="teal-subframe p-4 sm:p-6 space-y-5">
-        <!-- Minimal Header & Prize Bar -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#38D9C6]/30 pb-4">
-          <div>
-            <div class="font-pixel text-[11px] tracking-widest text-[#9EE8E5] uppercase">
-              GIVEAWAY STAGE ・ 抽獎儀式
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-white tracking-wide">
-              之七 / 志強的幸運抽獎台
-            </h2>
+      <div id="tweetUrlFeedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs border"></div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="rounded-xl bg-obsidian/80 border border-slate-800 p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] text-slate-400">主辦帳號</p>
+            <p id="parsedHostHandle" class="text-sm font-bold text-sky-300 font-mono truncate">尚未識別</p>
           </div>
-
-          <!-- Clean Prize & Count Controls -->
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center gap-1.5 bg-[#003B73]/45 backdrop-blur-md border border-[#FB9966]/75 rounded px-3 py-1.5">
-              <span class="text-xs font-bold text-[#FB9966] whitespace-nowrap">🎁 自製獎項</span>
-              <input
-                id="prizeNameInput"
-                type="text"
-                value="頭獎：正比彩色頭像委託乙張"
-                placeholder="輸入自製獎品名稱..."
-                class="bg-transparent text-white text-xs sm:text-sm font-bold focus:outline-none w-44 sm:w-52"
-              />
-            </div>
-
-            <select id="drawCountSelect" class="pool-input px-2.5 py-1.5 text-xs sm:text-sm font-bold">
-              <option value="1" selected>抽 1 位</option>
-              <option value="2">抽 2 位</option>
-              <option value="3">抽 3 位</option>
-              <option value="5">抽 5 位</option>
-            </select>
-
-            <div class="flex items-center gap-1">
-              <button onclick="applyCustomSlot(0)" id="slot-btn-0" class="pool-btn-coral px-2.5 py-1.5 text-xs" title="套用自製獎品 1">自製1</button>
-              <button onclick="applyCustomSlot(1)" id="slot-btn-1" class="pool-btn-teal px-2.5 py-1.5 text-xs" title="套用自製獎品 2">自製2</button>
-              <button onclick="applyCustomSlot(2)" id="slot-btn-2" class="pool-btn-cobalt px-2.5 py-1.5 text-xs" title="套用自製獎品 3">自製3</button>
-              <button onclick="toggleCustomPrizeEditor()" class="pool-btn-cobalt px-2 py-1.5 text-xs" title="編輯自製獎品清單">✎</button>
-            </div>
-          </div>
-
-          <!-- Custom Prize Presets Editor Drawer -->
-          <div id="customPrizeEditor" class="hidden w-full cobalt-card p-3 mt-1 space-y-2 text-xs">
-            <div class="flex items-center justify-between text-[#9EE8E5] font-pixel">
-              <span>CUSTOM PRIZES ・ 自訂獎品預設槽</span>
-              <button onclick="toggleCustomPrizeEditor()" class="text-[#FB9966] hover:underline cursor-pointer">完成</button>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div class="flex items-center gap-1.5 bg-[#003366]/70 p-1.5 rounded border border-[#FB9966]/50">
-                <span class="text-[#FB9966] font-bold shrink-0">#1</span>
-                <input id="customSlotInput0" type="text" oninput="syncCustomSlot(0)" class="bg-transparent text-white w-full focus:outline-none" />
-              </div>
-              <div class="flex items-center gap-1.5 bg-[#003366]/70 p-1.5 rounded border border-[#00AA90]/50">
-                <span class="text-[#72F2DF] font-bold shrink-0">#2</span>
-                <input id="customSlotInput1" type="text" oninput="syncCustomSlot(1)" class="bg-transparent text-white w-full focus:outline-none" />
-              </div>
-              <div class="flex items-center gap-1.5 bg-[#003366]/70 p-1.5 rounded border border-[#5CC8FF]/50">
-                <span class="text-[#9EE8E5] font-bold shrink-0">#3</span>
-                <input id="customSlotInput2" type="text" oninput="syncCustomSlot(2)" class="bg-transparent text-white w-full focus:outline-none" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Clean Pill Switcher for 4 Draw Modes -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <button onclick="switchDrawMode('wheel')" id="mode-btn-wheel" class="cobalt-card-coral py-2.5 px-3 text-center transition-all cursor-pointer flex items-center justify-center gap-2">
-            <span class="text-base">🎡</span>
-            <span class="font-bold text-xs sm:text-sm text-white">幸運大轉盤</span>
-          </button>
-
-          <button onclick="switchDrawMode('omikuji')" id="mode-btn-omikuji" class="cobalt-card py-2.5 px-3 text-center transition-all cursor-pointer flex items-center justify-center gap-2 opacity-75 hover:opacity-100">
-            <span class="text-base">🎋</span>
-            <span class="font-bold text-xs sm:text-sm text-white">幸運籤筒</span>
-          </button>
-
-          <button onclick="switchDrawMode('kuji')" id="mode-btn-kuji" class="cobalt-card py-2.5 px-3 text-center transition-all cursor-pointer flex items-center justify-center gap-2 opacity-75 hover:opacity-100">
-            <span class="text-base">🎫</span>
-            <span class="font-bold text-xs sm:text-sm text-white">一番賞撕撕樂</span>
-          </button>
-
-          <button onclick="switchDrawMode('gacha')" id="mode-btn-gacha" class="cobalt-card py-2.5 px-3 text-center transition-all cursor-pointer flex items-center justify-center gap-2 opacity-75 hover:opacity-100">
-            <span class="text-base">🔮</span>
-            <span class="font-bold text-xs sm:text-sm text-white">方箱扭蛋機</span>
+          <button
+            type="button"
+            id="btnBlacklistHost"
+            class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/30 shrink-0 transition cursor-pointer"
+          >
+            加入黑名單
           </button>
         </div>
 
-        <!-- MAIN STAGE DISPLAY BOX -->
-        <div class="cobalt-card p-4 sm:p-6 min-h-[380px] flex flex-col items-center justify-between space-y-4">
-
-          <!-- Shared Top Stage Status Header -->
-          <div class="w-full flex items-center justify-between text-xs text-[#9EE8E5] font-pixel border-b border-[#38D9C6]/20 pb-2">
-            <span id="stageCodeLabel">STAGE · WHEEL-01</span>
-            <span id="stagePoolStatus">球池待命：0 位 (0 籤)</span>
-          </div>
-
-          <!-- ==================== MODE 1: LUCKY WHEEL (3-COLOR PALETTE) ==================== -->
-          <div id="stage-wheel" class="w-full flex-1 flex flex-col items-center justify-center space-y-5">
-            <div class="relative flex items-center justify-center my-1">
-              <!-- Top Pointer -->
-              <div id="wheelPointer" class="absolute -top-4 left-1/2 -translate-x-1/2 z-20 drop-shadow-[0_4px_6px_rgba(0,0,0,0.6)]">
-                <div class="w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[26px] border-t-[#FFE66D]"></div>
-              </div>
-
-              <!-- 3-Color Wheel Canvas -->
-              <div class="w-[270px] h-[270px] sm:w-[320px] sm:h-[320px] rounded-full wheel-halo overflow-hidden relative">
-                <canvas id="wheelCanvas" class="w-full h-full block"></canvas>
-                <!-- Center Hub -->
-                <button
-                  onclick="spinWheel()"
-                  class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-[#FAF6EE] border-4 border-[#005CAF] text-[#132A46] font-pixel font-black text-xs shadow-lg hover:scale-105 active:scale-95 transition-transform cursor-pointer z-10"
-                >
-                  GO!
-                </button>
-              </div>
-            </div>
-
-            <button onclick="spinWheel()" class="pool-btn-coral px-8 py-2.5 text-sm sm:text-base">
-              <span>🎡 啟動幸運大轉盤</span>
-              <span>→</span>
-            </button>
-          </div>
-
-          <!-- ==================== MODE 2: LUCKY OMIKUJI TUBE ==================== -->
-          <div id="stage-omikuji" class="hidden w-full flex-1 flex flex-col items-center justify-center space-y-5">
-            <p class="text-xs sm:text-sm text-[#CBEBF2]/90">
-              點擊搖晃幸運籤筒，讓好運竹籤跳出揭曉得獎帳號
-            </p>
-
-            <div class="relative h-60 sm:h-64 w-full max-w-xl flex flex-col items-center justify-end">
-              <!-- Soft Ambient Glow -->
-              <div class="absolute w-52 h-44 rounded-full bg-[#38D9C6]/15 blur-2xl pointer-events-none"></div>
-
-              <!-- Rising Fortune Stick Above the Tube -->
-              <div id="omikujiResultStick" class="hidden z-20 mb-[-10px] bg-[#FAF6EE] text-[#132A46] border-2 border-[#FB9966] shadow-[0_8px_20px_rgba(0,0,0,0.45)] px-4 py-2 min-w-[215px] max-w-[280px] text-center rounded-t-md fortune-slip-emerge">
-                <div class="text-[10px] font-mono tracking-wider text-[#00AA90] font-bold uppercase">
-                  OMIKUJI #<span id="omikujiStickNo">07</span> ・ 大吉籤
-                </div>
-                <div id="omikujiStickWinner" class="font-black text-sm sm:text-base text-[#005CAF] break-all mt-0.5">
-                  @winner
-                </div>
-              </div>
-
-              <!-- Interactive Lucky Tube SVG -->
-              <div id="fortuneCookieBox" onclick="crackFortuneCookie()" class="cursor-pointer select-none relative z-10 drop-shadow-[0_14px_18px_rgba(0,0,0,0.45)]">
-                <svg width="210" height="175" viewBox="0 0 210 175" class="overflow-visible">
-                  <defs>
-                    <linearGradient id="tubeBodyGrad" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stop-color="#005CAF"/>
-                      <stop offset="50%" stop-color="#00AA90"/>
-                      <stop offset="100%" stop-color="#005CAF"/>
-                    </linearGradient>
-                    <linearGradient id="tubeRimGrad" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stop-color="#FB9966"/>
-                      <stop offset="50%" stop-color="#FFAE82"/>
-                      <stop offset="100%" stop-color="#FB9966"/>
-                    </linearGradient>
-                  </defs>
-
-                  <!-- Bamboo Sticks Peeking Out of Top -->
-                  <g class="cookie-left-half">
-                    <rect x="74" y="8" width="10" height="44" rx="3" transform="rotate(-12 79 30)" fill="#FAF6EE" stroke="#005CAF" stroke-width="1.5"/>
-                    <rect x="92" y="4" width="10" height="48" rx="3" transform="rotate(-2 97 28)" fill="#FFE66D" stroke="#005CAF" stroke-width="1.5"/>
-                    <rect x="110" y="6" width="10" height="46" rx="3" transform="rotate(6 115 29)" fill="#FAF6EE" stroke="#005CAF" stroke-width="1.5"/>
-                    <rect x="126" y="10" width="10" height="42" rx="3" transform="rotate(14 131 31)" fill="#FFAE82" stroke="#005CAF" stroke-width="1.5"/>
-                  </g>
-
-                  <!-- Tube Main Cylinder Body -->
-                  <g class="cookie-right-half">
-                    <rect x="56" y="38" width="98" height="118" rx="14" fill="url(#tubeBodyGrad)" stroke="#FAF6EE" stroke-width="2.5"/>
-                    <!-- Coral Rim Band -->
-                    <rect x="52" y="34" width="106" height="16" rx="6" fill="url(#tubeRimGrad)" stroke="#FAF6EE" stroke-width="2"/>
-                    <rect x="56" y="142" width="98" height="16" rx="6" fill="url(#tubeRimGrad)" stroke="#FAF6EE" stroke-width="2"/>
-                    <!-- Center Emblem Plaque -->
-                    <rect x="74" y="70" width="62" height="54" rx="8" fill="#FAF6EE" stroke="#FB9966" stroke-width="2"/>
-                    <text x="105" y="93" text-anchor="middle" font-size="14" font-weight="900" fill="#005CAF" font-family="Noto Sans TC, sans-serif">開運</text>
-                    <text x="105" y="113" text-anchor="middle" font-size="13" font-weight="900" fill="#FB9966" font-family="Noto Sans TC, sans-serif">大吉</text>
-                  </g>
-                </svg>
-              </div>
-            </div>
-
-            <button onclick="crackFortuneCookie()" class="pool-btn-coral px-8 py-2.5 text-sm sm:text-base">
-              <span>🎋 搖晃幸運籤筒抽獎</span>
-              <span>→</span>
-            </button>
-          </div>
-
-          <!-- ==================== MODE 3: ICHIBAN KUJI HORIZONTAL PULL TICKETS ==================== -->
-          <div id="stage-kuji" class="hidden w-full flex-1 flex flex-col items-center justify-center space-y-4">
-            <div class="w-full flex flex-wrap items-center justify-between gap-2 pb-1">
-              <span class="text-xs sm:text-sm text-[#CBEBF2]">
-                點擊密封籤紙撕開，立即顯示獎級與中獎帳號：
-              </span>
-              <div class="flex gap-2">
-                <button onclick="generateKujiBoard()" class="pool-btn-cobalt px-3 py-1.5 text-xs">
-                  🔄 重洗籤紙
-                </button>
-                <button onclick="pickRandomKujiTicket()" class="pool-btn-coral px-3.5 py-1.5 text-xs">
-                  ⚡ 隨機撕一張
-                </button>
-              </div>
-            </div>
-
-            <!-- Latest Torn Winner Highlight Bar -->
-            <div id="kujiLatestBanner" class="hidden w-full cobalt-card-coral px-4 py-2 flex items-center justify-between text-xs sm:text-sm">
-              <span class="text-[#9EE8E5] font-pixel">最新撕開得獎：</span>
-              <span id="kujiLatestWinnerText" class="font-black text-[#FFE66D]"></span>
-            </div>
-
-            <div id="kujiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full">
-              <!-- Populated by JS -->
-            </div>
-          </div>
-
-          <!-- ==================== MODE 4: GEOMETRIC BOX GACHAPON MACHINE ==================== -->
-          <div id="stage-gacha" class="hidden w-full flex-1 flex flex-col items-center justify-center space-y-5">
-            <!-- Clean Capsule Box Machine Matching Reference Image -->
-            <div id="gachaMachineFrame" class="relative flex flex-col items-center w-[280px] sm:w-[310px] select-none">
-
-              <!-- Top Half: Translucent Cyan-Teal Glass Chamber -->
-              <div class="relative w-full h-44 rounded-t-[28px] border-[3px] border-[#FAF6EE] border-b-0 bg-gradient-to-b from-[#6CC4C8]/45 via-[#3C9CA2]/50 to-[#247A82]/60 backdrop-blur-md overflow-hidden shadow-[0_8px_22px_rgba(0,24,42,0.35)]">
-                <!-- Soft Horizontal Glass Highlight Bar Near Top -->
-                <div class="absolute top-2.5 left-3.5 right-3.5 h-4 rounded-full bg-white/30 pointer-events-none z-20"></div>
-
-                <!-- 7 Two-Tone Capsule Balls Arranged in Two Staggered Rows -->
-                <div id="gachaBallsContainer" class="relative w-full h-full z-10"></div>
-              </div>
-
-              <!-- Horizontal Cream/Gold Divider Line Separating Top Chamber & Bottom Body -->
-              <div class="w-full h-[3px] bg-[#EFE5C8] border-x-[3px] border-[#FAF6EE] z-20"></div>
-
-              <!-- Bottom Half: Teal Machine Body -->
-              <div class="relative w-full bg-[#0D7E84]/90 border-[3px] border-t-0 border-[#FAF6EE] rounded-b-[28px] px-4 py-4 shadow-[0_12px_24px_rgba(0,20,36,0.45)] z-10">
-                <div class="flex items-center justify-between gap-2">
-
-                  <!-- Left: Large Circular Dark Charcoal/Brown Exit Opening Framed by Thick Golden-Yellow Ring -->
-                  <div onclick="turnGachaCrank()" class="w-[74px] h-[74px] sm:w-[80px] sm:h-[80px] rounded-full bg-[#2F2821] border-[6px] border-[#F4D056] shadow-inner flex items-center justify-center relative overflow-hidden shrink-0 cursor-pointer" title="點擊抽取扭蛋">
-                    <div id="droppedCapsule" class="hidden absolute inset-0 flex items-center justify-center">
-                      <div class="w-12 h-12 rounded-full border-[3px] border-white overflow-hidden shadow-lg flex flex-col">
-                        <div id="droppedCapTop" class="h-1/2 bg-[#FB9966]"></div>
-                        <div class="h-1/2 bg-[#FFFFFF] text-[#132A46] flex items-center justify-center font-pixel text-[9px] font-black">WIN!</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Center: LUCKY DRAW + CAPSULE BOX Pill -->
-                  <div class="flex flex-col items-center justify-center text-center min-w-0">
-                    <span class="font-pixel font-black text-xs sm:text-sm tracking-wider text-[#005CAF] drop-shadow-[0_1px_0_rgba(255,255,255,0.25)]">
-                      LUCKY DRAW
-                    </span>
-                    <span class="mt-1 bg-[#FB9966] text-white font-pixel font-bold text-[10px] sm:text-[11px] tracking-widest px-3 py-0.5 rounded-full shadow-sm whitespace-nowrap">
-                      CAPSULE BOX
-                    </span>
-                  </div>
-
-                  <!-- Right: Vertical Pill-Shaped Emerald/Teal Coin Slot Surround -->
-                  <div onclick="turnGachaCrank()" class="w-6 h-12 sm:w-7 sm:h-13 rounded-full bg-[#00A884] border-2 border-[#00C49A]/70 flex items-center justify-center shadow-inner shrink-0 cursor-pointer" title="投入幸運代幣開抽">
-                    <div class="w-1.5 h-7 sm:h-8 bg-[#072B4A] rounded-full"></div>
-                  </div>
-
-                </div>
-              </div>
-
-              <!-- Warm Gold/Amber Base Slab Underneath with Subtle Orange Shadow -->
-              <div class="w-[88%] h-3.5 -mt-0.5 rounded-b-xl bg-gradient-to-b from-[#D8B454] to-[#B78932] shadow-[0_4px_0_#C86432] z-0"></div>
-
-            </div>
-
-            <button onclick="turnGachaCrank()" class="pool-btn-coral px-8 py-2.5 text-sm sm:text-base">
-              <span>🔮 拉動扭蛋機掉落幸運球</span>
-              <span>→</span>
-            </button>
-          </div>
-
+        <div class="rounded-xl bg-obsidian/80 border border-slate-800 p-3">
+          <p class="text-[11px] text-slate-400">推文 ID</p>
+          <p id="parsedTweetId" class="text-sm font-bold text-white font-mono truncate">尚未識別</p>
         </div>
-      </section>
 
-      <!-- ==================== VIEW 2: X (TWITTER) INTERACTION PARSER ==================== -->
-      <section id="sec-twitter" class="hidden teal-subframe p-4 sm:p-6 space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#38D9C6]/30 pb-3.5">
-          <div>
-            <div class="font-pixel text-[11px] tracking-widest text-[#9EE8E5] uppercase">
-              X (TWITTER) INTERACTION PARSER ・ 貼文互動讀取器
+        <div class="rounded-xl bg-obsidian/80 border border-slate-800 p-3">
+          <p class="text-[11px] text-slate-400">標準化推文連結</p>
+          <p id="parsedCanonicalUrl" class="text-xs font-semibold text-emerald-300 font-mono truncate mt-0.5">尚未識別</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 主要工作區：左欄（名單整理 + 條件篩選） / 右欄（抽獎舞台 + 中獎名單 + 候選人清單） -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- 左側欄位（5 欄） -->
+      <div class="lg:col-span-5 space-y-6">
+        <!-- 步驟 2：智慧貼上與自動整理名單 -->
+        <section id="dataImportSection" class="rounded-2xl bg-surface border border-slate-800/90 p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <span>📥</span>
+                <span>步驟 2：智慧貼上與自動整理名單</span>
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                支援 JSON、CSV 或純文字貼上，自動合併同帳號互動狀態並清理雜訊。
+              </p>
             </div>
-            <h2 class="text-lg font-black text-white">
-              匯入按愛心 / 轉推 / 留言名單
-            </h2>
+            <button
+              type="button"
+              id="btnClearData"
+              class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/30 transition cursor-pointer"
+            >
+              清空全部
+            </button>
           </div>
 
           <div class="flex flex-wrap gap-2">
-            <button onclick="loadDemoData()" class="pool-btn-coral px-3.5 py-1.5 text-xs">
-              ✨ 載入示範名單
+            <button
+              type="button"
+              id="btnLoadSample"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-500/30 transition cursor-pointer"
+            >
+              載入範例資料
             </button>
-            <label class="pool-btn-teal px-3.5 py-1.5 text-xs cursor-pointer" title="匯入 .txt 或 .csv 名單檔">
-              📁 匯入 TXT/CSV
-              <input id="importFileInput" type="file" accept=".txt,.csv,text/plain,text/csv" onchange="handleImportFile(event)" class="hidden" />
+            <button
+              type="button"
+              id="btnDownloadJsonTemplate"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-surfaceElev hover:bg-slate-800 text-slate-200 border border-slate-700 transition cursor-pointer"
+            >
+              下載 JSON 範本
+            </button>
+            <button
+              type="button"
+              id="btnDownloadCsvTemplate"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-surfaceElev hover:bg-slate-800 text-slate-200 border border-slate-700 transition cursor-pointer"
+            >
+              下載 CSV 範本
+            </button>
+            <label class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-500/30 transition cursor-pointer">
+              上傳 JSON / CSV / TXT
+              <input id="fileUploadInput" type="file" accept=".json,.csv,.txt,text/*" class="hidden" />
             </label>
-            <button onclick="smartImportFromClipboard()" class="pool-btn-cobalt px-3.5 py-1.5 text-xs" title="一鍵讀取剪貼簿並自動新增所有 @帳號">
-              📋 智慧新增剪貼簿帳號
-            </button>
-            <button onclick="openHelperModal()" class="pool-btn-cobalt px-3.5 py-1.5 text-xs">
-              🛠️ 一鍵抓取小工具
-            </button>
-            <button onclick="switchMainTab('raffle')" class="pool-btn-teal px-3.5 py-1.5 text-xs">
-              返回抽獎台 →
-            </button>
-          </div>
-        </div>
-
-        <!-- Tweet URL Input -->
-        <div class="cobalt-card p-3 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-          <span class="font-pixel text-xs text-[#FB9966] whitespace-nowrap">POST URL ▸</span>
-          <input
-            id="tweetUrlInput"
-            type="url"
-            placeholder="貼上 X (Twitter) 抽獎貼文網址，例如：https://x.com/zichi_27/status/..."
-            class="pool-input flex-1 px-3 py-1.5 text-xs sm:text-sm"
-          />
-          <button onclick="parseTweetUrlDemo()" class="pool-btn-teal px-4 py-1.5 text-xs sm:text-sm whitespace-nowrap">
-            🔍 鎖定貼文
-          </button>
-        </div>
-
-        <!-- 3-Column Paste Boxes -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-          <div class="cobalt-card p-3.5 flex flex-col space-y-2">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-xs sm:text-sm font-bold text-[#FF9ECD]">❤️ 按愛心 (Likes)</span>
-              <div class="flex items-center gap-1.5">
-                <button onclick="pasteFromClipboard('likesInput', '按愛心')" class="pool-btn-cobalt px-2 py-0.5 text-[11px]" title="從剪貼簿一鍵貼上並解析">📋 貼上</button>
-                <span id="rawLikeCount" class="font-pixel text-xs bg-[#003366] text-[#72F2DF] px-2 py-0.5 rounded">0 筆</span>
-              </div>
-            </div>
-            <textarea
-              id="likesInput"
-              rows="4"
-              oninput="autoParseDebounced()"
-              placeholder="貼上喜歡名單文字或 @帳號（貼上後自動解析）..."
-              class="pool-input w-full p-2.5 text-xs resize-y"
-            ></textarea>
           </div>
 
-          <div class="cobalt-card p-3.5 flex flex-col space-y-2">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-xs sm:text-sm font-bold text-[#72F2DF]">🔁 轉推 (Retweets)</span>
-              <div class="flex items-center gap-1.5">
-                <button onclick="pasteFromClipboard('retweetsInput', '轉推')" class="pool-btn-cobalt px-2 py-0.5 text-[11px]" title="從剪貼簿一鍵貼上並解析">📋 貼上</button>
-                <span id="rawRtCount" class="font-pixel text-xs bg-[#003366] text-[#72F2DF] px-2 py-0.5 rounded">0 筆</span>
-              </div>
-            </div>
-            <textarea
-              id="retweetsInput"
-              rows="4"
-              oninput="autoParseDebounced()"
-              placeholder="貼上轉發名單文字或 @帳號（貼上後自動解析）..."
-              class="pool-input w-full p-2.5 text-xs resize-y"
-            ></textarea>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <label class="flex items-center gap-2 rounded-xl bg-obsidian/80 border border-slate-800 px-3 py-2 cursor-pointer">
+              <input id="autoMergeSameUserToggle" type="checkbox" checked class="rounded accent-sky-400" />
+              <span class="text-slate-200">自動合併同一帳號互動</span>
+            </label>
+            <label class="flex items-center gap-2 rounded-xl bg-obsidian/80 border border-slate-800 px-3 py-2 cursor-pointer">
+              <input id="autoExcludeHostToggle" type="checkbox" checked class="rounded accent-sky-400" />
+              <span class="text-slate-200">自動排除主辦帳號</span>
+            </label>
           </div>
 
-          <div class="cobalt-card p-3.5 flex flex-col space-y-2">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-xs sm:text-sm font-bold text-[#FFE66D]">💬 留言 (Replies)</span>
-              <div class="flex items-center gap-1.5">
-                <button onclick="pasteFromClipboard('repliesInput', '留言')" class="pool-btn-cobalt px-2 py-0.5 text-[11px]" title="從剪貼簿一鍵貼上並解析">📋 貼上</button>
-                <span id="rawReplyCount" class="font-pixel text-xs bg-[#003366] text-[#72F2DF] px-2 py-0.5 rounded">0 筆</span>
-              </div>
-            </div>
-            <textarea
-              id="repliesInput"
-              rows="4"
-              oninput="autoParseDebounced()"
-              placeholder="貼上貼文留言串文字（貼上後自動解析）..."
-              class="pool-input w-full p-2.5 text-xs resize-y"
-            ></textarea>
-          </div>
-        </div>
-
-        <!-- Followers List Paste Box (Follow Status Detection) -->
-        <div class="cobalt-card p-3.5 flex flex-col space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs sm:text-sm font-bold text-[#72F2DF]">
-              👥 追隨發文者名單 (Followers / Following Author)
-            </span>
-            <div class="flex items-center gap-1.5">
-              <button onclick="pasteFromClipboard('followersInput', '追隨發文者')" class="pool-btn-cobalt px-2 py-0.5 text-[11px]" title="從剪貼簿一鍵貼上並解析">📋 貼上</button>
-              <span id="rawFollowCount" class="font-pixel text-xs bg-[#003366] text-[#72F2DF] px-2 py-0.5 rounded">0 筆</span>
-            </div>
-          </div>
           <textarea
-            id="followersInput"
-            rows="2"
-            oninput="autoParseDebounced()"
-            placeholder="貼上發文者追隨者名單或 @帳號（貼上後自動比對追隨狀態）..."
-            class="pool-input w-full p-2 text-xs resize-y"
+            id="rawInputTextarea"
+            rows="6"
+            placeholder="在此貼上 JSON 陣列、CSV 內容，或每行含 @帳號 的留言／互動文字..."
+            class="w-full rounded-xl bg-obsidian border border-slate-700/90 focus:border-sky-400 focus:outline-none p-3 text-xs text-slate-100 font-mono leading-relaxed"
           ></textarea>
-        </div>
 
-        <!-- Action & Manual Add Bar -->
-        <div class="cobalt-card p-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <button onclick="parseAllInputs()" class="pool-btn-coral px-4 py-2 text-xs sm:text-sm">
-              ⚡ 解析並整合去重名單
-            </button>
-            <button onclick="clearAllParticipants()" class="pool-btn-cobalt px-3.5 py-2 text-xs">
-              🗑️ 清空全部
-            </button>
+          <button
+            type="button"
+            id="btnParseTextarea"
+            class="w-full py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-md shadow-emerald-500/15 transition cursor-pointer"
+          >
+            執行智慧整理名單
+          </button>
+
+          <!-- 整理摘要 -->
+          <div id="organizerSummaryBox" class="rounded-xl bg-obsidian/90 border border-slate-800 p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400 font-medium">最近整理來源</span>
+              <span id="orgSourceBadge" class="px-2 py-0.5 rounded-md bg-slate-800 text-sky-300 font-mono text-[11px]">尚未整理</span>
+            </div>
+            <div class="grid grid-cols-4 gap-2 text-center pt-1">
+              <div class="rounded-lg bg-surface p-2 border border-slate-800/80">
+                <p class="text-[10px] text-slate-400">原始</p>
+                <p id="orgRawCount" class="text-sm font-bold text-white font-mono">0</p>
+              </div>
+              <div class="rounded-lg bg-surface p-2 border border-slate-800/80">
+                <p class="text-[10px] text-slate-400">合併</p>
+                <p id="orgMergedCount" class="text-sm font-bold text-sky-300 font-mono">0</p>
+              </div>
+              <div class="rounded-lg bg-surface p-2 border border-slate-800/80">
+                <p class="text-[10px] text-slate-400">清理</p>
+                <p id="orgCleanedCount" class="text-sm font-bold text-amber-300 font-mono">0</p>
+              </div>
+              <div class="rounded-lg bg-surface p-2 border border-slate-800/80">
+                <p class="text-[10px] text-slate-400">不重複</p>
+                <p id="orgUniqueCount" class="text-sm font-bold text-emerald-300 font-mono">0</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 步驟 3：互動條件與抽獎規則設定 -->
+        <section class="rounded-2xl bg-surface border border-slate-800/90 p-4 sm:p-5 space-y-4">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <span>🎯</span>
+              <span>步驟 3：互動條件與抽獎設定</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              勾選必填互動項目，並可設定留言關鍵字、黑名單與中獎名額。
+            </p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5">
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <label class="flex items-center gap-2.5 rounded-xl bg-obsidian/80 border border-slate-800 px-3 py-2.5 cursor-pointer">
+              <input id="condReply" type="checkbox" checked class="rounded accent-sky-400" />
+              <span class="font-semibold text-sky-200">需完成「回覆」</span>
+            </label>
+            <label class="flex items-center gap-2.5 rounded-xl bg-obsidian/80 border border-slate-800 px-3 py-2.5 cursor-pointer">
+              <input id="condRepost" type="checkbox" checked class="rounded accent-emerald-400" />
+              <span class="font-semibold text-emerald-200">需完成「轉發」</span>
+            </label>
+            <label class="flex items-center gap-2.5 rounded-xl bg-obsidian/80 border border-slate-800 px-3 py-2.5 cursor-pointer">
+              <input id="condLike" type="checkbox" checked class="rounded accent-rose-400" />
+              <span class="font-semibold text-rose-200">需完成「愛心」</span>
+            </label>
+            <label class="flex items-center gap-2.5 rounded-xl bg-obsidian/80 border border-slate-800 px-3 py-2.5 cursor-pointer">
+              <input id="condFollow" type="checkbox" checked class="rounded accent-violet-400" />
+              <span class="font-semibold text-violet-200">需完成「追蹤」</span>
+            </label>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="keywordFilterInput" class="block text-xs font-semibold text-slate-300">
+              回覆留言關鍵字（選填，以逗號分隔，符合任一即可）
+            </label>
             <input
-              id="manualHandleInput"
+              id="keywordFilterInput"
               type="text"
-              onkeydown="if(event.key==='Enter'){event.preventDefault();addManualParticipant();}"
-              placeholder="@輸入或貼上多個帳號（按Enter加入）"
-              class="pool-input px-2.5 py-1.5 text-xs w-52 sm:w-60"
+              placeholder="例如：#X抽獎, 參加抽獎"
+              class="w-full rounded-xl bg-obsidian border border-slate-700/90 focus:border-sky-400 focus:outline-none px-3 py-2 text-xs text-white"
             />
-            <label class="text-xs flex items-center gap-1 bg-[#003366] px-2 py-1.5 rounded border border-[#38D9C6]/40 cursor-pointer">
-              <input type="checkbox" id="manualLike" checked class="accent-[#FB9966]" /> ❤️
-            </label>
-            <label class="text-xs flex items-center gap-1 bg-[#003366] px-2 py-1.5 rounded border border-[#38D9C6]/40 cursor-pointer">
-              <input type="checkbox" id="manualRt" checked class="accent-[#00AA90]" /> 🔁
-            </label>
-            <label class="text-xs flex items-center gap-1 bg-[#003366] px-2 py-1.5 rounded border border-[#38D9C6]/40 cursor-pointer">
-              <input type="checkbox" id="manualReply" class="accent-[#FFE66D]" /> 💬
-            </label>
-            <label class="text-xs flex items-center gap-1 bg-[#003366] px-2 py-1.5 rounded border border-[#38D9C6]/40 cursor-pointer" title="已追隨發文者">
-              <input type="checkbox" id="manualFollow" checked class="accent-[#38D9C6]" /> 👥
-            </label>
-            <button onclick="addManualParticipant()" class="pool-btn-teal px-3 py-1.5 text-xs">
-              ＋加入
-            </button>
           </div>
-        </div>
 
-        <!-- Filter Rules + Participant List -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div class="lg:col-span-5 cobalt-card p-4 space-y-3.5 text-xs sm:text-sm">
-            <div class="font-pixel text-xs text-[#FB9966] border-b border-[#38D9C6]/25 pb-1.5">
-              FILTER RULES ・ 資格篩選
-            </div>
+          <div class="space-y-1.5">
+            <label for="blacklistInput" class="block text-xs font-semibold text-slate-300">
+              排除黑名單帳號（以逗號或換行分隔）
+            </label>
+            <textarea
+              id="blacklistInput"
+              rows="2"
+              placeholder="例如：@bot_account, @spam_user"
+              class="w-full rounded-xl bg-obsidian border border-slate-700/90 focus:border-sky-400 focus:outline-none p-2.5 text-xs text-white font-mono"
+            ></textarea>
+          </div>
 
-            <div class="space-y-1.5">
-              <div class="text-xs text-[#9EE8E5] font-bold">1. 資格條件</div>
-              <div class="grid grid-cols-2 gap-2">
-                <label class="flex items-center gap-2 bg-[#003B73] p-2 rounded border border-[#38D9C6]/35 cursor-pointer">
-                  <input type="radio" name="filterMode" value="any" checked onchange="recalculatePool()" class="accent-[#FB9966]" />
-                  <span class="text-xs">滿足任一互動</span>
-                </label>
-                <label class="flex items-center gap-2 bg-[#003B73] p-2 rounded border border-[#38D9C6]/35 cursor-pointer">
-                  <input type="radio" name="filterMode" value="custom" onchange="recalculatePool()" class="accent-[#FB9966]" />
-                  <span class="text-xs">自訂必備條件</span>
-                </label>
-              </div>
-
-              <div id="customReqBox" class="hidden pt-1 flex flex-wrap gap-2 text-xs">
-                <label class="flex items-center gap-1 bg-[#003366] px-2 py-1 rounded border border-[#FF9ECD]/50 cursor-pointer">
-                  <input type="checkbox" id="reqLike" checked onchange="recalculatePool()" /> 必按 ❤️
-                </label>
-                <label class="flex items-center gap-1 bg-[#003366] px-2 py-1 rounded border border-[#72F2DF]/50 cursor-pointer">
-                  <input type="checkbox" id="reqRt" checked onchange="recalculatePool()" /> 必轉推 🔁
-                </label>
-                <label class="flex items-center gap-1 bg-[#003366] px-2 py-1 rounded border border-[#FFE66D]/50 cursor-pointer">
-                  <input type="checkbox" id="reqReply" onchange="recalculatePool()" /> 必留言 💬
-                </label>
-                <label class="flex items-center gap-1 bg-[#003366] px-2 py-1 rounded border border-[#38D9C6]/60 cursor-pointer">
-                  <input type="checkbox" id="reqFollow" onchange="recalculatePool()" /> 必追隨 👥
-                </label>
-              </div>
-            </div>
-
-            <div class="space-y-1.5">
-              <div class="text-xs text-[#9EE8E5] font-bold">2. 排除名單</div>
-              <label class="flex items-center gap-2 bg-[#003B73] p-2 rounded border border-[#38D9C6]/35 cursor-pointer text-xs">
-                <input type="checkbox" id="excludeWinners" checked onchange="recalculatePool()" class="accent-[#FB9966]" />
-                <span>🚫 自動排除已中獎帳號</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div class="space-y-1">
+              <label for="winnerCountInput" class="block text-xs font-semibold text-slate-300">
+                抽出名額數量
               </label>
               <input
-                id="blacklistInput"
-                type="text"
-                value="@zichi_27"
-                oninput="recalculatePool()"
-                class="pool-input w-full px-2.5 py-1.5 text-xs"
-                placeholder="黑名單或主辦帳號（逗號分隔）"
+                id="winnerCountInput"
+                type="number"
+                min="1"
+                max="100"
+                value="1"
+                class="w-full rounded-xl bg-obsidian border border-slate-700/90 focus:border-sky-400 focus:outline-none px-3 py-2 text-xs text-white font-mono"
               />
+            </div>
+
+            <div class="flex flex-col justify-end gap-2 text-xs">
+              <label class="flex items-center gap-2 rounded-xl bg-obsidian/80 border border-slate-800 px-3 py-2 cursor-pointer">
+                <input id="dedupAccountsToggle" type="checkbox" checked class="rounded accent-sky-400" />
+                <span class="text-slate-200">同帳號僅計 1 籤</span>
+              </label>
+              <label class="flex items-center gap-2 rounded-xl bg-obsidian/80 border border-slate-800 px-3 py-2 cursor-pointer">
+                <input id="allowMultiWinToggle" type="checkbox" class="rounded accent-amber-400" />
+                <span class="text-slate-200">允許同一帳號重複中獎</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Console 擷取腳本產生器 -->
+        <section id="consoleScriptSection" class="rounded-2xl bg-surface border border-slate-800/90 p-4 sm:p-5 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                <span>💻</span>
+                <span>Console 擷取腳本產生器</span>
+              </h2>
+              <p class="text-[11px] text-slate-400 mt-0.5">
+                在推文頁面開啟開發者主控台（F12 → Console）貼上執行，可自動捲動擷取畫面中的帳號與留言。
+              </p>
+            </div>
+            <button
+              type="button"
+              id="btnCopyConsoleScript"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 shrink-0 transition cursor-pointer"
+            >
+              複製腳本
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <div>
+              <label for="hostHandleInput" class="block text-[11px] text-slate-400 mb-1">主辦帳號</label>
+              <input
+                id="hostHandleInput"
+                type="text"
+                value="@your_brand_tw"
+                class="w-full rounded-xl bg-obsidian border border-slate-700 px-2.5 py-1.5 text-xs text-white font-mono"
+              />
+            </div>
+            <div>
+              <label for="scriptTweetIdInput" class="block text-[11px] text-slate-400 mb-1">推文 ID</label>
+              <input
+                id="scriptTweetIdInput"
+                type="text"
+                value="1867890123456789012"
+                class="w-full rounded-xl bg-obsidian border border-slate-700 px-2.5 py-1.5 text-xs text-white font-mono"
+              />
+            </div>
+            <div>
+              <label for="scriptModeSelect" class="block text-[11px] text-slate-400 mb-1">擷取模式</label>
+              <select
+                id="scriptModeSelect"
+                class="w-full rounded-xl bg-obsidian border border-slate-700 px-2.5 py-1.5 text-xs text-white"
+              >
+                <option value="replies">回覆清單</option>
+                <option value="general">一般貼文清單</option>
+              </select>
             </div>
           </div>
 
-          <div class="lg:col-span-7 cobalt-card flex flex-col overflow-hidden">
-            <div class="bg-[#003B73] px-4 py-2.5 border-b border-[#38D9C6]/35 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 text-xs sm:text-sm font-bold">
-                <span>📋 球池抽獎名單</span>
-                <span class="bg-[#FB9966] text-[#132A46] font-pixel px-2 py-0.5 rounded text-xs">
-                  <span id="eligibleUserCount">0</span> 人 / <span id="totalTicketCount">0</span> 籤
-                </span>
-                <span class="bg-[#00AA90]/35 border border-[#72F2DF]/60 text-[#E0F7FA] font-pixel px-2 py-0.5 rounded text-xs">
-                  已追隨 <span id="followedUserCount">0</span> 人
-                </span>
-              </div>
-              <button onclick="exportParticipantsCSV()" class="pool-btn-teal px-2.5 py-1 text-xs">
-                📥 匯出 CSV
+          <pre
+            id="consoleScriptOutput"
+            class="rounded-xl bg-obsidian border border-slate-800 p-3 text-[11px] text-emerald-300 font-mono overflow-x-auto max-h-52 leading-relaxed"
+          ></pre>
+        </section>
+      </div>
+
+      <!-- 右側欄位（7 欄） -->
+      <div class="lg:col-span-7 space-y-6">
+        <!-- 抽獎跑馬燈舞台 -->
+        <section class="rounded-2xl bg-gradient-to-br from-surface via-surfaceElev to-surface border border-slate-800/90 p-5 sm:p-6 space-y-4 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-white">🎲 公平隨機抽獎舞台</h2>
+              <p class="text-xs text-slate-400">使用密碼學安全亂數（crypto.getRandomValues）進行洗牌抽籤</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                id="btnStartDraw"
+                class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-sky-400 via-indigo-500 to-violet-500 hover:from-sky-300 hover:to-violet-400 text-white shadow-lg shadow-indigo-500/25 disabled:opacity-50 transition cursor-pointer"
+              >
+                開始抽獎
+              </button>
+              <button
+                type="button"
+                id="btnResetWinners"
+                class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-surface hover:bg-slate-800 text-slate-200 border border-slate-700 transition cursor-pointer"
+              >
+                清除中獎紀錄
+              </button>
+            </div>
+          </div>
+
+          <div id="drawStage" class="rounded-2xl bg-obsidian/90 border border-slate-800 min-h-[148px] flex items-center justify-center p-6 text-center">
+            <div id="stageIdleState" class="space-y-1.5">
+              <p class="text-lg sm:text-xl font-extrabold text-white">準備就緒，點擊「開始抽獎」</p>
+              <p id="stageSubtitle" class="text-xs text-slate-400">系統將從符合所有條件的候選人中隨機抽出指定名額</p>
+            </div>
+
+            <div id="stageSpinningState" class="hidden space-y-2 animate-popIn">
+              <p id="spinnerHandle" class="text-2xl sm:text-4xl font-extrabold font-mono text-white tracking-tight">@handle</p>
+              <p id="spinnerName" class="text-xs sm:text-sm font-semibold text-sky-300">正在抽選中...</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 中獎名單區 -->
+        <section id="winnersContainer" class="rounded-2xl bg-surface border border-slate-800/90 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <h2 class="text-sm sm:text-base font-bold text-white">🏆 中獎名單</h2>
+              <span id="winnersBadgeCount" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono">
+                0 位中獎者
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="btnCopyWinnersText"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-surfaceElev hover:bg-slate-800 text-slate-200 border border-slate-700 transition cursor-pointer"
+              >
+                複製中獎文字
+              </button>
+              <button
+                type="button"
+                id="btnExportWinnersCsv"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 transition cursor-pointer"
+              >
+                匯出中獎 CSV
+              </button>
+            </div>
+          </div>
+
+          <div id="winnersList" class="space-y-3"></div>
+        </section>
+
+        <!-- 候選人與未符合名單 -->
+        <section class="rounded-2xl bg-surface border border-slate-800/90 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="tabEligible"
+                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition cursor-pointer"
+              >
+                有效候選人 (<span id="tabEligibleCount" class="font-mono">0</span>)
+              </button>
+              <button
+                type="button"
+                id="tabIneligible"
+                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition cursor-pointer"
+              >
+                未符合名單 (<span id="tabIneligibleCount" class="font-mono">0</span>)
               </button>
             </div>
 
-            <div id="participantListContainer" class="max-h-[300px] overflow-y-auto divide-y divide-[#38D9C6]/20"></div>
+            <input
+              id="candidateSearchInput"
+              type="search"
+              placeholder="搜尋帳號、名稱或留言內容..."
+              class="w-full sm:w-64 rounded-xl bg-obsidian border border-slate-700/90 focus:border-sky-400 focus:outline-none px-3 py-1.5 text-xs text-white"
+            />
           </div>
-        </div>
-      </section>
 
-      <!-- ==================== VIEW 3: WINNER HISTORY & TWITTER ANNOUNCEMENT ==================== -->
-      <section id="sec-winners" class="hidden teal-subframe p-4 sm:p-6 space-y-4">
-        <div class="flex items-center justify-between border-b border-[#38D9C6]/30 pb-3">
-          <div>
-            <div class="font-pixel text-[11px] tracking-widest text-[#9EE8E5] uppercase">
-              WINNER LOG &amp; ANNOUNCEMENT ・ 中獎紀錄與公告
-            </div>
-            <h2 class="text-lg font-black text-white">
-              🏆 本次活動得獎名單 (<span id="winnerTotalBadge">0</span>)
-            </h2>
-          </div>
-          <div class="flex gap-2">
-            <button onclick="clearWinnerHistory()" class="pool-btn-cobalt px-3 py-1.5 text-xs">
-              清除紀錄
-            </button>
-            <button onclick="switchMainTab('raffle')" class="pool-btn-teal px-3.5 py-1.5 text-xs">
-              返回抽獎台 →
-            </button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div id="winnerHistoryList" class="lg:col-span-7 space-y-2.5 max-h-[280px] overflow-y-auto pr-1"></div>
-
-          <div class="lg:col-span-5 cobalt-card-coral p-4 flex flex-col justify-between space-y-3">
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <span class="font-pixel text-xs text-[#FB9966]">X / TWITTER ANNOUNCEMENT</span>
-                <span class="text-[11px] text-[#9EE8E5]">自動標註 @帳號</span>
-              </div>
-              <textarea
-                id="announcementTextarea"
-                rows="6"
-                class="pool-input w-full p-2.5 text-xs sm:text-sm leading-relaxed"
-              ></textarea>
-            </div>
-
-            <button onclick="copyAnnouncement()" class="pool-btn-coral w-full py-2 text-xs sm:text-sm">
-              📋 一鍵複製中獎公告推文
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Minimal Bottom Status Bar -->
-      <div class="cobalt-card px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs font-pixel text-[#9EE8E5]">
-        <span>提示：切換上方資料夾分頁可匯入 X 名單或複製得獎公告。</span>
-        <div class="flex items-center gap-2">
-          <span class="inline-block w-3 h-3 bg-[#FB9966] border border-white/60"></span>
-          <span class="inline-block w-3 h-3 bg-[#00AA90] border border-white/60"></span>
-          <span class="inline-block w-3 h-3 bg-[#005CAF] border border-white/60"></span>
-          <span class="text-[#72F2DF]">3-COLOR PALETTE</span>
-        </div>
+          <div id="candidateListContainer" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1"></div>
+        </section>
       </div>
-
     </div>
   </main>
 
-  <!-- Copyright Line Below Window -->
-  <footer class="relative z-10 text-center font-pixel text-xs text-[#CBEBF2]/80 mt-4">
-    © 2026 - 2027 之七 Zichi · 志強的抽獎大球池 - All Rights Reserved.
-  </footer>
-
-  <!-- ==================== WINNER CELEBRATION MODAL ==================== -->
-  <div id="winnerModal" class="hidden fixed inset-0 z-40 bg-[#04182B]/75 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="paint-window max-w-md w-full animate-modal">
-      <div class="paint-titlebar">
-        <span class="font-pixel font-bold text-sm">🎉 CONGRATULATIONS! - 中獎通知</span>
-        <button onclick="closeWinnerModal()" class="paint-win-ctrl bg-[#FB9966]">×</button>
-      </div>
-      <div class="p-5 text-center space-y-4">
-        <div class="inline-block bg-[#FB9966] text-[#132A46] font-pixel font-bold px-3.5 py-1 rounded text-xs sm:text-sm">
-          🎁 <span id="modalPrizeName">頭獎</span>
-        </div>
-
-        <div id="modalWinnersContainer" class="space-y-2">
-          <!-- Winners injected here -->
-        </div>
-
-        <p class="text-xs text-[#E0F7FA]">
-          已自動記錄至下方中獎榜單，並同步更新 X 中獎公告草稿！
-        </p>
-
-        <button onclick="closeWinnerModal()" class="pool-btn-coral px-6 py-2 text-sm">
-          ✨ 確認並繼續抽獎
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== X HELPER SCRIPT MODAL ==================== -->
-  <div id="helperModal" class="hidden fixed inset-0 z-40 bg-[#04182B]/75 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="paint-window max-w-xl w-full animate-modal">
-      <div class="paint-titlebar">
-        <span class="font-pixel font-bold text-sm">🛠️ X (Twitter) 全自動捲動抓取小工具</span>
-        <button onclick="closeHelperModal()" class="paint-win-ctrl bg-[#FB9966]">×</button>
-      </div>
-      <div class="p-5 space-y-3.5 text-xs sm:text-sm">
-        <div class="cobalt-card p-3.5 space-y-2 leading-relaxed text-[#E0F7FA]">
-          <p class="font-bold text-[#FFE66D]">✨ 升級版「全自動往下滑動收集器」使用步驟：</p>
-          <ol class="list-decimal list-inside space-y-1 text-xs">
-            <li>在電腦版瀏覽器開啟 X 貼文（或點開「喜歡 / 轉發 / 追隨者」列表）。</li>
-            <li>按 <kbd class="bg-[#003366] border border-[#38D9C6] px-1.5 py-0.5 rounded font-mono text-[#FFE66D]">F12</kbd> 切換到 <b>Console (主控台)</b>，貼上腳本並按 <b>Enter</b>。</li>
-            <li>腳本會<b>自動慢慢往下捲動頁面</b>，邊滑邊收集所有 <code class="text-[#FB9966] font-bold">@帳號</code>，滑到底後自動複製到剪貼簿（中途想提前停止也可直接點網頁一下）。</li>
-            <li>回到本頁對應欄位點擊「<b>📋 貼上</b>」，就會自動貼入並整理好名單！</li>
-          </ol>
-        </div>
-
-        <textarea
-          id="helperScriptBox"
-          readonly
-          rows="7"
-          class="pool-input w-full font-mono text-xs p-3"
-        >(async () => {
-  const set = new Set();
-  const ignore = new Set(['home','explore','notifications','messages','i','settings','compose','search']);
-  let stop = false, idle = 0, lastSize = 0;
-  window.addEventListener('click', () => { stop = true; }, { once: true });
-  const grab = () => document.querySelectorAll('a[href^="/"]').forEach(a => {
-    const m = (a.getAttribute('href') || '').match(/^\/([A-Za-z0-9_]{1,15})$/);
-    if (m && !ignore.has(m[1].toLowerCase())) set.add('@' + m[1].toLowerCase());
-  });
-  console.log('🚀 開始全自動捲動收集 @帳號（點擊頁面任意處可提前結束）...');
-  while (!stop && idle < 4) {
-    grab();
-    window.scrollBy(0, 750);
-    await new Promise(r => setTimeout(r, 900));
-    grab();
-    idle = set.size === lastSize ? idle + 1 : 0;
-    lastSize = set.size;
-    console.log(`⏳ 目前已收集 ${set.size} 個帳號...`);
-  }
-  const list = [...set].join('\n');
-  try { await navigator.clipboard.writeText(list); } catch (e) { copy(list); }
-  console.log(`✅ 完成！共收集並複製 ${set.size} 個帳號，請回抽獎機點擊「📋 貼上」！`);
-})();</textarea>
-
-        <div class="flex justify-between items-center">
-          <button onclick="copyHelperScript()" class="pool-btn-teal px-4 py-2 text-xs sm:text-sm">
-            📋 複製全自動抓取腳本
-          </button>
-          <button onclick="closeHelperModal()" class="pool-btn-cobalt px-4 py-2 text-xs sm:text-sm">
-            關閉視窗
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast Notification -->
-  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden">
-    <div class="cobalt-card-coral px-4 py-2.5 shadow-xl font-bold text-xs sm:text-sm flex items-center gap-2 text-white">
-      <span id="toastIcon">✨</span>
-      <span id="toastText">通知訊息</span>
-    </div>
-  </div>
-
   <script>
-    // ==================== STATE ====================
-    let participants = [];
-    let eligibleParticipants = [];
-    let winnerHistory = [];
-    let currentDrawMode = 'wheel';
-    let isDrawing = false;
-    let soundEnabled = true;
+    const DEMO_TWEET_URL = 'https://x.com/your_brand_tw/status/1867890123456789012?s=20&t=demo';
 
-    let wheelRotation = 0;
-    // 自製獎品預設槽（可自由修改）
-    let customPrizeSlots = [
-      '頭獎：正比彩色頭像委託乙張',
-      '二獎：Q版點心時間插圖',
-      '三獎：可愛表符驚喜包',
+    const SAMPLE_INTERACTIONS = [
+      {
+        handle: '@luna_chen_tw',
+        name: 'Luna 陳',
+        replied: true,
+        reposted: true,
+        liked: true,
+        followed: true,
+        replyText: '參加抽獎！#X抽獎 超喜歡你們的新品，已轉發+按讚+追蹤 @kevin_wu_tw',
+        timestamp: '2026-12-13 18:01:12'
+      },
+      {
+        handle: '@kevin_wu_tw',
+        name: 'Kevin 吳',
+        replied: true,
+        reposted: true,
+        liked: true,
+        followed: false,
+        replyText: '留言參加 #X抽獎 祝好運！',
+        timestamp: '2026-12-13 18:04:35'
+      },
+      {
+        handle: '@momo_design',
+        name: 'Momo 設計',
+        replied: true,
+        reposted: false,
+        liked: true,
+        followed: true,
+        replyText: '參加抽獎！#X抽獎 質感太棒了吧',
+        timestamp: '2026-12-13 18:09:20'
+      },
+      {
+        handle: '@alex_lin_88',
+        name: 'Alex 林',
+        replied: true,
+        reposted: true,
+        liked: true,
+        followed: true,
+        replyText: '已轉發按讚追蹤，參加 #X抽獎！',
+        timestamp: '2026-12-13 18:15:48'
+      },
+      {
+        handle: '@no_reply_user',
+        name: '只有轉發按讚',
+        replied: false,
+        reposted: true,
+        liked: true,
+        followed: true,
+        replyText: '',
+        timestamp: '2026-12-13 18:20:02'
+      }
     ];
-    // Strict 3-Color Palette for Lucky Wheel: Coral, Turquoise, Cobalt
-    const WHEEL_3_COLORS = ['#FB9966', '#00AA90', '#005CAF'];
-    const CONFETTI_COLORS = ['#FB9966', '#00AA90', '#005CAF', '#FFE66D', '#38D9C6'];
 
-    // ==================== RETRO WEB AUDIO ====================
-    let audioCtx = null;
-    function getAudioCtx() {
-      if (!audioCtx) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (AudioContext) audioCtx = new AudioContext();
+    const els = {
+      btnLoadSampleTop: document.getElementById('btnLoadSampleTop'),
+      toastBanner: document.getElementById('toastBanner'),
+      toastContent: document.getElementById('toastContent'),
+      toastIcon: document.getElementById('toastIcon'),
+      toastMessage: document.getElementById('toastMessage'),
+      toastClose: document.getElementById('toastClose'),
+      tweetUrlSection: document.getElementById('tweetUrlSection'),
+      btnFillDemoTweetUrl: document.getElementById('btnFillDemoTweetUrl'),
+      btnClearTweetUrl: document.getElementById('btnClearTweetUrl'),
+      tweetUrlInput: document.getElementById('tweetUrlInput'),
+      btnParseTweetUrl: document.getElementById('btnParseTweetUrl'),
+      tweetUrlFeedback: document.getElementById('tweetUrlFeedback'),
+      parsedHostHandle: document.getElementById('parsedHostHandle'),
+      btnBlacklistHost: document.getElementById('btnBlacklistHost'),
+      parsedTweetId: document.getElementById('parsedTweetId'),
+      parsedCanonicalUrl: document.getElementById('parsedCanonicalUrl'),
+      consoleScriptSection: document.getElementById('consoleScriptSection'),
+      dataImportSection: document.getElementById('dataImportSection'),
+      statTotalRaw: document.getElementById('statTotalRaw'),
+      statEligibleUnique: document.getElementById('statEligibleUnique'),
+      statEntriesDetail: document.getElementById('statEntriesDetail'),
+      statIneligible: document.getElementById('statIneligible'),
+      statWinnersCount: document.getElementById('statWinnersCount'),
+      statQuotaHint: document.getElementById('statQuotaHint'),
+      btnClearData: document.getElementById('btnClearData'),
+      autoMergeSameUserToggle: document.getElementById('autoMergeSameUserToggle'),
+      autoExcludeHostToggle: document.getElementById('autoExcludeHostToggle'),
+      btnLoadSample: document.getElementById('btnLoadSample'),
+      btnDownloadJsonTemplate: document.getElementById('btnDownloadJsonTemplate'),
+      btnDownloadCsvTemplate: document.getElementById('btnDownloadCsvTemplate'),
+      fileUploadInput: document.getElementById('fileUploadInput'),
+      rawInputTextarea: document.getElementById('rawInputTextarea'),
+      btnParseTextarea: document.getElementById('btnParseTextarea'),
+      organizerSummaryBox: document.getElementById('organizerSummaryBox'),
+      orgSourceBadge: document.getElementById('orgSourceBadge'),
+      orgRawCount: document.getElementById('orgRawCount'),
+      orgMergedCount: document.getElementById('orgMergedCount'),
+      orgCleanedCount: document.getElementById('orgCleanedCount'),
+      orgUniqueCount: document.getElementById('orgUniqueCount'),
+      btnCopyConsoleScript: document.getElementById('btnCopyConsoleScript'),
+      hostHandleInput: document.getElementById('hostHandleInput'),
+      scriptTweetIdInput: document.getElementById('scriptTweetIdInput'),
+      scriptModeSelect: document.getElementById('scriptModeSelect'),
+      consoleScriptOutput: document.getElementById('consoleScriptOutput'),
+      condReply: document.getElementById('condReply'),
+      condRepost: document.getElementById('condRepost'),
+      condLike: document.getElementById('condLike'),
+      condFollow: document.getElementById('condFollow'),
+      keywordFilterInput: document.getElementById('keywordFilterInput'),
+      blacklistInput: document.getElementById('blacklistInput'),
+      dedupAccountsToggle: document.getElementById('dedupAccountsToggle'),
+      winnerCountInput: document.getElementById('winnerCountInput'),
+      allowMultiWinToggle: document.getElementById('allowMultiWinToggle'),
+      drawStage: document.getElementById('drawStage'),
+      stageIdleState: document.getElementById('stageIdleState'),
+      stageSubtitle: document.getElementById('stageSubtitle'),
+      stageSpinningState: document.getElementById('stageSpinningState'),
+      spinnerHandle: document.getElementById('spinnerHandle'),
+      spinnerName: document.getElementById('spinnerName'),
+      btnStartDraw: document.getElementById('btnStartDraw'),
+      btnResetWinners: document.getElementById('btnResetWinners'),
+      btnCopyWinnersText: document.getElementById('btnCopyWinnersText'),
+      btnExportWinnersCsv: document.getElementById('btnExportWinnersCsv'),
+      winnersContainer: document.getElementById('winnersContainer'),
+      winnersBadgeCount: document.getElementById('winnersBadgeCount'),
+      winnersList: document.getElementById('winnersList'),
+      tabEligible: document.getElementById('tabEligible'),
+      tabEligibleCount: document.getElementById('tabEligibleCount'),
+      tabIneligible: document.getElementById('tabIneligible'),
+      tabIneligibleCount: document.getElementById('tabIneligibleCount'),
+      candidateSearchInput: document.getElementById('candidateSearchInput'),
+      candidateListContainer: document.getElementById('candidateListContainer')
+    };
+
+    const appState = {
+      rawRecords: [],
+      winners: [],
+      activeTab: 'eligible',
+      searchQuery: '',
+      isDrawing: false,
+      toastTimer: null,
+      parsedTweet: {
+        handle: '',
+        tweetId: '',
+        canonicalUrl: ''
+      },
+      organizerSummary: {
+        sourceLabel: '尚未整理',
+        rawCount: 0,
+        mergedCount: 0,
+        cleanedCount: 0,
+        uniqueCount: 0
       }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-      return audioCtx;
-    }
+    };
 
-    function playTone(freq, type = 'sine', duration = 0.08, volume = 0.11) {
-      if (!soundEnabled) return;
-      try {
-        const ctx = getAudioCtx();
-        if (!ctx) return;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, ctx.currentTime);
-        gain.gain.setValueAtTime(volume, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + duration);
-      } catch (e) {}
-    }
-
-    function playWinFanfare() {
-      if (!soundEnabled) return;
-      [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
-        setTimeout(() => playTone(n, 'triangle', 0.22, 0.15), idx * 95);
-      });
-    }
-
-    function toggleSound() {
-      soundEnabled = !soundEnabled;
-      const btn = document.getElementById('soundToggleBtn');
-      if (btn) {
-        btn.textContent = soundEnabled ? '🔊 ON' : '🔇 OFF';
-      }
-      if (soundEnabled) playTone(660, 'sine', 0.1);
-      showToast(soundEnabled ? '已開啟復古音效' : '已切換為靜音模式', soundEnabled ? '🔊' : '🔇');
-    }
-
-    function switchMainTab(tabName) {
-      const sections = ['raffle', 'twitter', 'winners'];
-      sections.forEach(name => {
-        const sec = document.getElementById(`sec-${name}`);
-        const nav = document.getElementById(`nav-${name}`);
-        if (name === tabName) {
-          sec.classList.remove('hidden');
-          nav.classList.add('active');
-        } else {
-          sec.classList.add('hidden');
-          nav.classList.remove('active');
-        }
-      });
-      playTone(580, 'sine', 0.06);
-      if (tabName === 'raffle' && currentDrawMode === 'wheel') {
-        requestAnimationFrame(drawWheel);
-      }
-    }
-
-    // ==================== TOAST ====================
-    let toastTimer = null;
-    function showToast(msg, icon = '✨') {
-      const box = document.getElementById('toastBox');
-      document.getElementById('toastIcon').textContent = icon;
-      document.getElementById('toastText').textContent = msg;
-      box.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => box.classList.add('hidden'), 3000);
-    }
-
-    // ==================== PARSE X (TWITTER) HANDLES ====================
-    function extractHandlesFromText(text) {
-      if (!text || !text.trim()) return [];
-      const found = new Set();
-      const atMatches = text.match(/@([A-Za-z0-9_]{1,15})/g);
-      if (atMatches) {
-        atMatches.forEach(m => found.add('@' + m.slice(1).toLowerCase()));
-      }
-      text.split(/[\n,;]+/).forEach(line => {
-        const trimmed = line.trim();
-        if (/^[A-Za-z0-9_]{2,15}$/.test(trimmed)) {
-          found.add('@' + trimmed.toLowerCase());
-        }
-      });
-      return Array.from(found);
-    }
-
-    function parseAllInputs(silent = false) {
-      const likes = extractHandlesFromText(document.getElementById('likesInput').value);
-      const rts = extractHandlesFromText(document.getElementById('retweetsInput').value);
-      const replies = extractHandlesFromText(document.getElementById('repliesInput').value);
-      const followers = extractHandlesFromText(document.getElementById('followersInput').value);
-
-      document.getElementById('rawLikeCount').textContent = `${likes.length} 筆`;
-      document.getElementById('rawRtCount').textContent = `${rts.length} 筆`;
-      document.getElementById('rawReplyCount').textContent = `${replies.length} 筆`;
-      document.getElementById('rawFollowCount').textContent = `${followers.length} 筆`;
-
-      const map = new Map();
-      const upsert = (handle, field) => {
-        if (!map.has(handle)) {
-          map.set(handle, { handle, like: false, rt: false, reply: false, follow: false, tickets: 1 });
-        }
-        map.get(handle)[field] = true;
+    /**
+     * 正規化帳號格式為 @handle（小寫鍵值方便比對）
+     */
+    function normalizeHandle(raw) {
+      const cleaned = String(raw || '')
+        .trim()
+        .replace(/^@+/, '')
+        .replace(/[^a-zA-Z0-9_]/g, '');
+      if (!cleaned) return { handle: '', key: '' };
+      return {
+        handle: `@${cleaned}`,
+        key: cleaned.toLowerCase()
       };
+    }
 
-      likes.forEach(h => upsert(h, 'like'));
-      rts.forEach(h => upsert(h, 'rt'));
-      replies.forEach(h => upsert(h, 'reply'));
-      followers.forEach(h => upsert(h, 'follow'));
-
-      participants = Array.from(map.values());
-      recalculatePool();
-      if (!silent) {
-        playTone(587.33, 'sine', 0.12);
-        showToast(`已成功整理 ${participants.length} 位不重複互動帳號（已偵測 ${followers.length} 筆追隨名單）！`, '⚡');
+    /**
+     * 加密級安全隨機整數 [0, max)
+     */
+    function secureRandomInt(max) {
+      if (max <= 0) return 0;
+      if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+        const range = 0xffffffff;
+        const limit = range - (range % max);
+        const buf = new Uint32Array(1);
+        let val = 0;
+        do {
+          window.crypto.getRandomValues(buf);
+          val = buf[0];
+        } while (val >= limit);
+        return val % max;
       }
+      return Math.floor(Math.random() * max);
     }
 
-    let autoParseTimer = null;
-    function autoParseDebounced() {
-      clearTimeout(autoParseTimer);
-      autoParseTimer = setTimeout(() => {
-        parseAllInputs(true);
-      }, 280);
-    }
-
-    async function pasteFromClipboard(targetId, labelName) {
-      try {
-        if (!navigator.clipboard || !navigator.clipboard.readText) {
-          throw new Error('Clipboard API unavailable');
-        }
-        const text = await navigator.clipboard.readText();
-        if (!text || !text.trim()) {
-          showToast('剪貼簿目前是空的喔！', '⚠️');
-          return;
-        }
-        const box = document.getElementById(targetId);
-        box.value = text;
-        parseAllInputs();
-        showToast(`已自動貼入「${labelName}」名單並完成解析！`, '📋');
-      } catch (err) {
-        const box = document.getElementById(targetId);
-        if (box) box.focus();
-        showToast('瀏覽器限制自動讀取剪貼簿，請直接按 Ctrl+V 貼上（會自動解析）！', '⌨️');
-      }
-    }
-
-    function addManualParticipant() {
-      const input = document.getElementById('manualHandleInput');
-      const rawText = input.value.trim();
-      if (!rawText) {
-        showToast('請輸入要新增的 @帳號（可一次貼上多個）！', '⚠️');
-        return;
-      }
-
-      const handles = extractHandlesFromText(rawText);
-      if (handles.length === 0) {
-        // 支援單一無 @ 符號且含點號或底線的帳號
-        const fallback = rawText.replace(/^@+/, '').toLowerCase();
-        if (fallback) handles.push('@' + fallback);
-      }
-
-      const like = document.getElementById('manualLike').checked;
-      const rt = document.getElementById('manualRt').checked;
-      const reply = document.getElementById('manualReply').checked;
-      const follow = document.getElementById('manualFollow').checked;
-
-      let addedCount = 0;
-      handles.forEach(h => {
-        const existing = participants.find(p => p.handle === h);
-        if (existing) {
-          existing.like = existing.like || like;
-          existing.rt = existing.rt || rt;
-          existing.reply = existing.reply || reply;
-          existing.follow = existing.follow || follow;
-        } else {
-          participants.unshift({ handle: h, like, rt, reply, follow, tickets: 1 });
-          addedCount++;
-        }
-      });
-
-      input.value = '';
-      recalculatePool();
-      playTone(740, 'sine', 0.08);
-      if (handles.length === 1) {
-        showToast(`已自動加入 ${handles[0]} 到抽獎球池！`, '➕');
-      } else {
-        showToast(`已批次解析 ${handles.length} 個帳號（新增 ${addedCount} 位、更新 ${handles.length - addedCount} 位）！`, '⚡');
-      }
-    }
-
-    function handleImportFile(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        const content = String(e.target.result || '');
-        const handles = extractHandlesFromText(content);
-        if (handles.length === 0) {
-          showToast('檔案中沒有偵測到有效的 @帳號！', '⚠️');
-          return;
-        }
-        const likesBox = document.getElementById('likesInput');
-        const current = likesBox.value.trim();
-        likesBox.value = current ? `${current}\n${handles.join('\n')}` : handles.join('\n');
-        parseAllInputs();
-        showToast(`已從「${file.name}」自動匯入 ${handles.length} 個帳號！`, '📁');
-        event.target.value = '';
-      };
-      reader.readAsText(file, 'UTF-8');
-    }
-
-    async function smartImportFromClipboard() {
-      try {
-        if (!navigator.clipboard || !navigator.clipboard.readText) {
-          throw new Error('Clipboard API unavailable');
-        }
-        const text = await navigator.clipboard.readText();
-        const handles = extractHandlesFromText(text);
-        if (handles.length === 0) {
-          showToast('剪貼簿中沒有偵測到 @帳號喔！', '⚠️');
-          return;
-        }
-        const likesBox = document.getElementById('likesInput');
-        const current = likesBox.value.trim();
-        likesBox.value = current ? `${current}\n${handles.join('\n')}` : handles.join('\n');
-        parseAllInputs();
-        showToast(`已從剪貼簿自動抽出並新增 ${handles.length} 個帳號！`, '✨');
-      } catch (err) {
-        const input = document.getElementById('manualHandleInput');
-        if (input) input.focus();
-        showToast('請直接在輸入框按 Ctrl+V 貼上，就會自動新增所有帳號！', '⌨️');
-      }
-    }
-
-    function toggleCustomPrizeEditor() {
-      const editor = document.getElementById('customPrizeEditor');
-      if (!editor) return;
-      editor.classList.toggle('hidden');
-      playTone(600, 'sine', 0.06);
-    }
-
-    function syncCustomSlot(index) {
-      const input = document.getElementById(`customSlotInput${index}`);
-      if (!input) return;
-      customPrizeSlots[index] = input.value;
-    }
-
-    function applyCustomSlot(index) {
-      const val = (customPrizeSlots[index] || '').trim() || `自製獎品 #${index + 1}`;
-      document.getElementById('prizeNameInput').value = val;
-      playTone(640, 'sine', 0.07);
-      showToast(`已套用自製獎品：${val}`, '🎁');
-    }
-
-    function initCustomPrizeSlots() {
-      customPrizeSlots.forEach((val, idx) => {
-        const input = document.getElementById(`customSlotInput${idx}`);
-        if (input) input.value = val;
-      });
-    }
-
-    function removeParticipant(handle) {
-      participants = participants.filter(p => p.handle !== handle);
-      recalculatePool();
-      playTone(330, 'sine', 0.08);
-    }
-
-    function clearAllParticipants() {
-      participants = [];
-      document.getElementById('likesInput').value = '';
-      document.getElementById('retweetsInput').value = '';
-      document.getElementById('repliesInput').value = '';
-      document.getElementById('followersInput').value = '';
-      document.getElementById('rawLikeCount').textContent = '0 筆';
-      document.getElementById('rawRtCount').textContent = '0 筆';
-      document.getElementById('rawReplyCount').textContent = '0 筆';
-      document.getElementById('rawFollowCount').textContent = '0 筆';
-      recalculatePool();
-      showToast('已清空所有互動名單！', '🗑️');
-    }
-
-    function recalculatePool() {
-      const filterMode = document.querySelector('input[name="filterMode"]:checked').value;
-      const customBox = document.getElementById('customReqBox');
-      filterMode === 'custom' ? customBox.classList.remove('hidden') : customBox.classList.add('hidden');
-
-      const reqLike = document.getElementById('reqLike').checked;
-      const reqRt = document.getElementById('reqRt').checked;
-      const reqReply = document.getElementById('reqReply').checked;
-      const reqFollow = document.getElementById('reqFollow').checked;
-      const excludeWinners = document.getElementById('excludeWinners').checked;
-
-      const blacklist = new Set(
-        document.getElementById('blacklistInput').value
-          .split(/[\s,，]+/)
-          .map(s => s.trim().toLowerCase())
-          .filter(Boolean)
-          .map(s => (s.startsWith('@') ? s : '@' + s))
-      );
-
-      const pastWinnerHandles = new Set(winnerHistory.map(w => w.handle.toLowerCase()));
-
-      eligibleParticipants = [];
-      let totalTickets = 0;
-      let followedCount = 0;
-
-      participants.forEach(p => {
-        const hLower = p.handle.toLowerCase();
-        if (blacklist.has(hLower)) return;
-        if (excludeWinners && pastWinnerHandles.has(hLower)) return;
-
-        let pass = filterMode === 'any'
-          ? (p.like || p.rt || p.reply || p.follow)
-          : ((!reqLike || p.like) && (!reqRt || p.rt) && (!reqReply || p.reply) && (!reqFollow || p.follow));
-
-        if (pass) {
-          p.tickets = 1;
-          eligibleParticipants.push(p);
-          totalTickets += 1;
-          if (p.follow) followedCount += 1;
-        }
-      });
-
-      document.getElementById('eligibleUserCount').textContent = eligibleParticipants.length;
-      document.getElementById('totalTicketCount').textContent = totalTickets;
-      document.getElementById('followedUserCount').textContent = followedCount;
-      document.getElementById('tabPoolCount').textContent = eligibleParticipants.length;
-      const stagePoolStatusEl = document.getElementById('stagePoolStatus');
-      if (stagePoolStatusEl) {
-        stagePoolStatusEl.textContent = `球池待命：${eligibleParticipants.length} 位 (${totalTickets} 籤)`;
-      }
-
-      renderParticipantTable();
-      drawWheel();
-      if (currentDrawMode === 'kuji') generateKujiBoard();
-      if (currentDrawMode === 'gacha') renderGachaDomeBalls();
-    }
-
-    function renderParticipantTable() {
-      const container = document.getElementById('participantListContainer');
-      if (eligibleParticipants.length === 0) {
-        container.innerHTML = `
-          <div class="p-8 text-center text-[#9EE8E5]/70 text-xs sm:text-sm">
-            目前球池中沒有符合條件的帳號，請貼上名單或點擊「✨ 載入示範名單」！
-          </div>`;
-        return;
-      }
-
-      container.innerHTML = eligibleParticipants
-        .map(
-          (p, idx) => `
-          <div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-[#005CAF]/60 text-xs sm:text-sm">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="font-pixel text-[#9EE8E5] w-6 text-right">${String(idx + 1).padStart(2, '0')}.</span>
-              <span class="font-bold text-white truncate">${p.handle}</span>
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-pixel shrink-0 ${p.follow ? 'bg-[#00AA90]/35 text-[#72F2DF] border border-[#72F2DF]/60' : 'bg-[#003366]/80 text-[#9EE8E5]/55 border border-[#38D9C6]/25'}">
-                ${p.follow ? '👥 已追隨' : '未追隨'}
-              </span>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <span class="px-1.5 py-0.5 rounded text-[11px] ${p.like ? 'bg-[#FF9ECD]/25 text-[#FF9ECD] border border-[#FF9ECD]/60' : 'opacity-25'}">❤️</span>
-              <span class="px-1.5 py-0.5 rounded text-[11px] ${p.rt ? 'bg-[#00AA90]/30 text-[#72F2DF] border border-[#72F2DF]/60' : 'opacity-25'}">🔁</span>
-              <span class="px-1.5 py-0.5 rounded text-[11px] ${p.reply ? 'bg-[#FFE66D]/25 text-[#FFE66D] border border-[#FFE66D]/60' : 'opacity-25'}">💬</span>
-              <span class="ml-1 bg-[#FB9966] text-[#132A46] px-2 py-0.5 rounded font-pixel text-[11px] font-bold">
-                ${p.tickets} 籤
-              </span>
-              <button onclick="removeParticipant('${p.handle}')" class="text-[#9EE8E5] hover:text-[#FB9966] px-1 font-bold" title="移除">×</button>
-            </div>
-          </div>`
-        )
-        .join('');
-    }
-
-    function drawWeightedWinners(count) {
-      if (eligibleParticipants.length === 0) return [];
-      const actualCount = Math.min(count, eligibleParticipants.length);
-      const poolCopy = eligibleParticipants.map(p => ({ ...p }));
-      const chosen = [];
-
-      for (let i = 0; i < actualCount; i++) {
-        const totalWeight = poolCopy.reduce((sum, item) => sum + item.tickets, 0);
-        let rand = Math.random() * totalWeight;
-        let selectedIdx = 0;
-        for (let j = 0; j < poolCopy.length; j++) {
-          rand -= poolCopy[j].tickets;
-          if (rand <= 0) {
-            selectedIdx = j;
-            break;
-          }
-        }
-        chosen.push(poolCopy[selectedIdx]);
-        poolCopy.splice(selectedIdx, 1);
-      }
-      return chosen;
-    }
-
-    function parseTweetUrlDemo() {
-      const url = document.getElementById('tweetUrlInput').value.trim();
-      if (!url) {
-        showToast('請先輸入 X (Twitter) 貼文網址！', '🔗');
-        return;
-      }
-      document.getElementById('eventBannerText').textContent = `已鎖定目標貼文：${url}`;
-      playTone(660, 'sine', 0.1);
-      showToast('已綁定抽獎活動貼文網址！', '🔗');
-    }
-
-    function loadDemoData() {
-      document.getElementById('tweetUrlInput').value = 'https://x.com/zichi_27/status/1892026121388888888';
-      document.getElementById('likesInput').value = `@momo_art22\n@sora_blue99\n@kurumi_chan\n@poolcore_kid\n@yume_pastel\n@haru_sketch\n@neko_tea07\n@star_puding\n@kawa_illust\n@aoi_dreamer\n@choco_mint88\n@zichi_27`;
-      document.getElementById('retweetsInput').value = `@momo_art22\n@kurumi_chan\n@poolcore_kid\n@haru_sketch\n@neko_tea07\n@aoi_dreamer\n@melody_pop\n@zichi_27`;
-      document.getElementById('repliesInput').value = `之七老師畫風超可愛！已轉推按愛心！ @momo_art22\n抽抽抽！好喜歡泳池球池配色！ @poolcore_kid\n來參加志強抽獎囉～ @haru_sketch\n希望抽中正比頭像！ @star_puding\n路過支持！ @choco_mint88`;
-      document.getElementById('followersInput').value = `@momo_art22\n@kurumi_chan\n@poolcore_kid\n@haru_sketch\n@neko_tea07\n@aoi_dreamer\n@choco_mint88`;
-      parseAllInputs();
-      showToast('已載入之七的抽獎示範名單！', '🎉');
-    }
-
-    // ==================== DRAW MODE SWITCHING ====================
-    function switchDrawMode(mode) {
-      if (isDrawing) {
-        showToast('抽獎動畫進行中，請稍候再切換模式！', '⏳');
-        return;
-      }
-      currentDrawMode = mode;
-      playTone(523.25, 'triangle', 0.08);
-
-      const modes = ['wheel', 'omikuji', 'kuji', 'gacha'];
-      modes.forEach(m => {
-        const stageEl = document.getElementById(`stage-${m}`);
-        const btnEl = document.getElementById(`mode-btn-${m}`);
-        if (m === mode) {
-          stageEl.classList.remove('hidden');
-          btnEl.classList.remove('cobalt-card', 'opacity-75', 'hover:opacity-100');
-          btnEl.classList.add('cobalt-card-coral');
-        } else {
-          stageEl.classList.add('hidden');
-          btnEl.classList.remove('cobalt-card-coral');
-          btnEl.classList.add('cobalt-card', 'opacity-75', 'hover:opacity-100');
-        }
-      });
-
-      const labels = {
-        wheel: 'STAGE · WHEEL-01',
-        omikuji: 'STAGE · OMIKUJI-02',
-        kuji: 'STAGE · ICHIBAN-03',
-        gacha: 'STAGE · GACHAPON-04',
-      };
-      document.getElementById('stageCodeLabel').textContent = labels[mode];
-
-      if (mode === 'omikuji') {
-        const tubeBox = document.getElementById('fortuneCookieBox');
-        const slipCard = document.getElementById('omikujiResultStick');
-        if (tubeBox) tubeBox.classList.remove('cookie-cracked', 'cookie-wobble');
-        if (slipCard) slipCard.classList.add('hidden');
-      }
-      if (mode === 'kuji') {
-        const banner = document.getElementById('kujiLatestBanner');
-        if (banner) banner.classList.add('hidden');
-        generateKujiBoard();
-      }
-      if (mode === 'wheel') {
-        requestAnimationFrame(drawWheel);
-      }
-      if (mode === 'gacha') {
-        renderGachaDomeBalls();
-      }
-    }
-
-    // ==================== MODE 1: LUCKY WHEEL (3-COLOR PALETTE) ====================
-    function drawWheel() {
-      const canvas = document.getElementById('wheelCanvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      const size = rect.width || 320;
-
-      canvas.width = size * dpr;
-      canvas.height = size * dpr;
-
-      ctx.save();
-      ctx.scale(dpr, dpr);
-
-      const cx = size / 2;
-      const cy = size / 2;
-      const radius = size / 2 - 4;
-
-      ctx.clearRect(0, 0, size, size);
-
-      const items =
-        eligibleParticipants.length > 0
-          ? eligibleParticipants.slice(0, 32)
-          : [
-              { handle: '@請先載入名單' },
-              { handle: '@點擊載入示範' },
-              { handle: '@幸運大轉盤' },
-              { handle: '@之七的球池' },
-              { handle: '@歐氣滿滿' },
-              { handle: '@一發入魂' },
-            ];
-
-      const sliceAngle = (2 * Math.PI) / items.length;
-
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(wheelRotation);
-
-      items.forEach((item, i) => {
-        const startAngle = i * sliceAngle - Math.PI / 2;
-        const endAngle = startAngle + sliceAngle;
-
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.arc(0, 0, radius, startAngle, endAngle);
-        ctx.closePath();
-
-        let colorIdx = i % WHEEL_3_COLORS.length;
-        if (i === items.length - 1 && items.length % WHEEL_3_COLORS.length === 1 && items.length > 1) {
-          colorIdx = 1;
-        }
-        const bgColor = WHEEL_3_COLORS[colorIdx];
-
-        ctx.fillStyle = bgColor;
-        ctx.fill();
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = '#003366';
-        ctx.stroke();
-
-        ctx.save();
-        ctx.rotate(startAngle + sliceAngle / 2);
-        ctx.textAlign = 'right';
-        ctx.fillStyle = bgColor === '#005CAF' ? '#FFFFFF' : '#132A46';
-        const fontSize = items.length > 18 ? 10 : items.length > 10 ? 12 : 13;
-        ctx.font = `bold ${fontSize}px "Noto Sans TC", sans-serif`;
-        const label = item.handle.length > 14 ? item.handle.slice(0, 13) + '…' : item.handle;
-        ctx.fillText(label, radius - 14, 4);
-        ctx.restore();
-      });
-
-      ctx.restore();
-      ctx.restore();
-    }
-
-    function spinWheel() {
-      if (isDrawing) return;
-      if (eligibleParticipants.length === 0) {
-        showToast('球池是空的喔！請先載入示範名單或貼上帳號。', '⚠️');
-        return;
-      }
-
-      isDrawing = true;
-      const drawCount = parseInt(document.getElementById('drawCountSelect').value, 10);
-      const winners = drawWeightedWinners(drawCount);
-      const primaryWinner = winners[0];
-
-      const displayItems = eligibleParticipants.slice(0, 32);
-      const targetIdx = displayItems.findIndex(p => p.handle === primaryWinner.handle);
-      const sliceAngle = (2 * Math.PI) / displayItems.length;
-
-      const chosenSlice = targetIdx >= 0 ? targetIdx : Math.floor(Math.random() * displayItems.length);
-      const targetRotation =
-        wheelRotation +
-        Math.PI * 2 * (6 + Math.floor(Math.random() * 3)) -
-        ((wheelRotation % (Math.PI * 2)) + chosenSlice * sliceAngle + sliceAngle / 2);
-
-      const startRotation = wheelRotation;
-      const delta = targetRotation - startRotation;
-      const duration = 3800;
-      const startTime = performance.now();
-      let lastTickSlice = -1;
-      const pointerEl = document.getElementById('wheelPointer');
-
-      function animateSpin(now) {
-        const elapsed = now - startTime;
-        const t = Math.min(elapsed / duration, 1);
-        const ease = 1 - Math.pow(1 - t, 3.3);
-        wheelRotation = startRotation + delta * ease;
-        drawWheel();
-
-        const currentSlice = Math.floor(((wheelRotation % (Math.PI * 2)) + Math.PI * 2) / sliceAngle);
-        if (currentSlice !== lastTickSlice) {
-          lastTickSlice = currentSlice;
-          playTone(780, 'triangle', 0.03, 0.08);
-          if (pointerEl) {
-            pointerEl.style.transform = 'translateX(-50%) rotate(-18deg)';
-            setTimeout(() => {
-              if (pointerEl) pointerEl.style.transform = 'translateX(-50%) rotate(0deg)';
-            }, 45);
-          }
-        }
-
-        if (t < 1) {
-          requestAnimationFrame(animateSpin);
-        } else {
-          isDrawing = false;
-          if (pointerEl) pointerEl.style.transform = 'translateX(-50%) rotate(0deg)';
-          finalizeWinners(winners, '🎡 幸運大轉盤');
-        }
-      }
-
-      requestAnimationFrame(animateSpin);
-    }
-
-    // ==================== MODE 2: LUCKY OMIKUJI TUBE ====================
-    function crackFortuneCookie() {
-      if (isDrawing) return;
-      if (eligibleParticipants.length === 0) {
-        showToast('球池是空的喔！請先載入示範名單或貼上帳號。', '⚠️');
-        return;
-      }
-
-      isDrawing = true;
-      const tubeBox = document.getElementById('fortuneCookieBox');
-      const slipCard = document.getElementById('omikujiResultStick');
-      slipCard.classList.add('hidden');
-      slipCard.classList.remove('fortune-slip-emerge');
-      tubeBox.classList.remove('cookie-cracked');
-      tubeBox.classList.add('cookie-wobble');
-
-      let shakeStep = 0;
-      const shakeTimer = setInterval(() => {
-        playTone(340 + (shakeStep % 2) * 110, 'triangle', 0.05, 0.09);
-        shakeStep++;
-      }, 135);
-
-      setTimeout(() => {
-        clearInterval(shakeTimer);
-        tubeBox.classList.remove('cookie-wobble');
-        tubeBox.classList.add('cookie-cracked');
-
-        playTone(680, 'triangle', 0.08, 0.13);
-        setTimeout(() => playTone(980, 'sine', 0.12, 0.14), 70);
-
-        const drawCount = parseInt(document.getElementById('drawCountSelect').value, 10);
-        const winners = drawWeightedWinners(drawCount);
-
-        document.getElementById('omikujiStickNo').textContent = String(Math.floor(Math.random() * 99) + 1).padStart(2, '0');
-        document.getElementById('omikujiStickWinner').textContent = winners.map(w => w.handle).join('、');
-        slipCard.classList.remove('hidden');
-        void slipCard.offsetWidth;
-        slipCard.classList.add('fortune-slip-emerge');
-
-        setTimeout(() => {
-          isDrawing = false;
-          finalizeWinners(winners, '🎋 幸運籤筒');
-        }, 720);
-      }, 1150);
-    }
-
-    // ==================== MODE 3: ICHIBAN KUJI HORIZONTAL PULL TICKETS ====================
-    function generateKujiBoard() {
-      const grid = document.getElementById('kujiGrid');
-      if (!grid) return;
-
-      const count = Math.min(Math.max(eligibleParticipants.length, 6), 9);
-      const ranks = ['A賞', 'B賞', 'C賞', 'D賞', 'E賞', '特別賞', '球池賞', '幸運賞', '隱藏賞'];
-
-      let html = '';
-      for (let i = 0; i < count; i++) {
-        const rankLabel = ranks[i % ranks.length];
-        const noLabel = String(i + 1).padStart(2, '0');
-
-        html += `
-          <div id="kuji-ticket-${i}" onclick="tearKujiTicket(${i})" class="kuji-ticket relative h-24 select-none rounded-lg overflow-hidden border border-[#38D9C6]/50 shadow-md">
-            <!-- Always-Readable Prize & Winner Card Underneath -->
-            <div class="kuji-winner-reveal w-full h-full bg-[#F8FAFC] text-[#132A46] flex items-stretch">
-              <div class="w-16 bg-[#005CAF] text-white flex flex-col items-center justify-center p-1.5 shrink-0 border-r-2 border-dashed border-[#FB9966]">
-                <span class="font-pixel text-[10px] text-[#9EE8E5]">RANK</span>
-                <span class="font-black text-base leading-tight">${rankLabel}</span>
-              </div>
-              <div class="flex-1 px-3.5 py-2 flex flex-col justify-center bg-gradient-to-r from-[#FFFFFF] to-[#E0F7FA] min-w-0">
-                <span class="font-pixel text-[10px] text-[#00AA90] font-bold">★ 中獎帳號 ★</span>
-                <div id="kuji-winner-${i}" class="font-black text-sm sm:text-base text-[#005CAF] truncate">
-                  ???
-                </div>
-              </div>
-            </div>
-
-            <!-- Outer Tear Ticket Sleeve (Cream PULL Tab + Turquoise Perforation + Coral Card) -->
-            <div class="kuji-outer-sleeve absolute inset-0 z-10 flex items-stretch bg-[#FB9966] border-2 border-[#FAF6EE] rounded-lg overflow-hidden">
-              <!-- Left Cream PULL Strip -->
-              <div class="w-12 sm:w-14 bg-[#FAF6EE] text-[#005CAF] flex flex-col items-center justify-between py-2 px-1 shrink-0">
-                <span class="font-pixel text-[10px] font-black tracking-wider text-[#005CAF] leading-none">PULL</span>
-                <div class="flex flex-col items-center text-[11px] font-black leading-[1.15] text-[#132A46]">
-                  <span>撕</span>
-                  <span>開</span>
-                  <span>這</span>
-                  <span>裡</span>
-                </div>
-                <span class="text-[#FB9966] text-xs leading-none">▶</span>
-              </div>
-
-              <!-- Perforated Turquoise Tear Line -->
-              <div class="w-0 border-l-[3px] border-dashed border-[#00AA90] my-1.5 shrink-0"></div>
-
-              <!-- Right Coral Main Card Body -->
-              <div class="flex-1 bg-gradient-to-br from-[#FFAE82] via-[#FB9966] to-[#F3844E] p-2.5 flex items-center justify-between min-w-0">
-                <div class="w-full h-full border border-dashed border-[#FAF6EE]/85 rounded px-3 flex flex-col justify-center gap-1 min-w-0">
-                  <div class="inline-flex items-center gap-1.5 bg-[#FAF6EE]/90 text-[#005CAF] px-2 py-0.5 rounded w-fit shadow-2xs">
-                    <span class="font-pixel text-[10px] sm:text-[11px] font-black">一番賞 · NO.${noLabel}</span>
-                  </div>
-                  <div class="font-black text-xs sm:text-sm text-[#132A46] truncate">
-                    點擊撕開抽獎
-                  </div>
-                </div>
-                <span class="text-[#005CAF] font-black text-xs ml-1.5 shrink-0">◀</span>
-              </div>
-            </div>
-          </div>
-        `;
-      }
-      grid.innerHTML = html;
-    }
-
-    function tearKujiTicket(index) {
-      if (isDrawing) return;
-      if (eligibleParticipants.length === 0) {
-        showToast('球池是空的喔！請先載入示範名單或貼上帳號。', '⚠️');
-        return;
-      }
-
-      const card = document.getElementById(`kuji-ticket-${index}`);
-      if (!card || card.classList.contains('torn')) return;
-
-      isDrawing = true;
-      const drawCount = parseInt(document.getElementById('drawCountSelect').value, 10);
-      const winners = drawWeightedWinners(drawCount);
-      const winnerHandles = winners.map(w => w.handle).join('、');
-
-      const winnerEl = document.getElementById(`kuji-winner-${index}`);
-      if (winnerEl) winnerEl.textContent = winnerHandles;
-
-      const banner = document.getElementById('kujiLatestBanner');
-      const bannerText = document.getElementById('kujiLatestWinnerText');
-      if (banner && bannerText) {
-        bannerText.textContent = winnerHandles;
-        banner.classList.remove('hidden');
-      }
-      card.classList.add('torn');
-
-      playTone(420, 'sawtooth', 0.08, 0.1);
-      setTimeout(() => playTone(620, 'sawtooth', 0.1, 0.1), 90);
-
-      setTimeout(() => {
-        isDrawing = false;
-        finalizeWinners(winners, '🎫 一番賞撕撕樂');
-        setTimeout(() => {
-          card.classList.remove('torn');
-          if (winnerEl) winnerEl.textContent = '???';
-        }, 250);
-      }, 680);
-    }
-
-    function pickRandomKujiTicket() {
-      const untorn = Array.from(document.querySelectorAll('.kuji-ticket:not(.torn)'));
-      if (untorn.length === 0) {
-        generateKujiBoard();
-        setTimeout(() => tearKujiTicket(0), 150);
-        return;
-      }
-      const chosen = untorn[Math.floor(Math.random() * untorn.length)];
-      const idx = parseInt(chosen.id.replace('kuji-ticket-', ''), 10);
-      tearKujiTicket(idx);
-    }
-
-    // ==================== MODE 4: GEOMETRIC BOX GACHAPON ====================
-    function renderGachaDomeBalls() {
-      const container = document.getElementById('gachaBallsContainer');
-      if (!container) return;
-
-      const positions = [
-        { left: '11%', bottom: '14px', color: '#E07A5F' },
-        { left: '31%', bottom: '12px', color: '#00AA90' },
-        { left: '51%', bottom: '15px', color: '#2F6FB0' },
-        { left: '71%', bottom: '13px', color: '#EAB308' },
-        { left: '21%', bottom: '50px', color: '#009E88' },
-        { left: '42%', bottom: '52px', color: '#F08A5D' },
-        { left: '62%', bottom: '48px', color: '#28B8A9' },
-      ];
-
-      container.innerHTML = positions
-        .map(
-          (pos, idx) => `
-          <div class="gacha-capsule absolute w-11 h-11 rounded-full border-[2.5px] border-white/90 overflow-hidden shadow-[0_4px_8px_rgba(0,0,0,0.28)]"
-               style="left:${pos.left};bottom:${pos.bottom};animation-delay:${idx * 0.05}s;">
-            <div class="h-1/2 border-b border-white/75" style="background:${pos.color};"></div>
-            <div class="h-1/2 bg-[#F8FAFC]"></div>
-          </div>`
-        )
-        .join('');
-    }
-
-    function turnGachaCrank() {
-      if (isDrawing) return;
-      if (eligibleParticipants.length === 0) {
-        showToast('球池是空的喔！請先載入示範名單或貼上帳號。', '⚠️');
-        return;
-      }
-
-      isDrawing = true;
-      const machineEl = document.getElementById('gachaMachineFrame');
-      const balls = document.querySelectorAll('.gacha-capsule');
-      const dropped = document.getElementById('droppedCapsule');
-
-      dropped.classList.add('hidden');
-      dropped.classList.remove('capsule-dropped');
-      if (machineEl) machineEl.classList.add('cookie-wobble');
-      balls.forEach(b => b.classList.add('churning-ball'));
-
-      let clicks = 0;
-      const crankTimer = setInterval(() => {
-        playTone(300 + clicks * 45, 'square', 0.05, 0.1);
-        clicks++;
-      }, 150);
-
-      setTimeout(() => {
-        clearInterval(crankTimer);
-        if (machineEl) machineEl.classList.remove('cookie-wobble');
-        balls.forEach(b => b.classList.remove('churning-ball'));
-
-        const drawCount = parseInt(document.getElementById('drawCountSelect').value, 10);
-        const winners = drawWeightedWinners(drawCount);
-
-        const capColor = WHEEL_3_COLORS[Math.floor(Math.random() * WHEEL_3_COLORS.length)];
-        document.getElementById('droppedCapTop').style.background = capColor;
-        dropped.classList.remove('hidden');
-        void dropped.offsetWidth;
-        dropped.classList.add('capsule-dropped');
-        playTone(880, 'sine', 0.15, 0.15);
-
-        setTimeout(() => {
-          isDrawing = false;
-          finalizeWinners(winners, '🔮 方箱扭蛋機');
-        }, 680);
-      }, 1450);
-    }
-
-    // ==================== FINALIZE WINNERS & ANNOUNCEMENT ====================
-    function finalizeWinners(winners, modeLabel) {
-      if (!winners || winners.length === 0) return;
-
-      const prizeName = document.getElementById('prizeNameInput').value.trim() || '幸運獎項';
-      const nowStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
-
-      winners.forEach(w => {
-        winnerHistory.unshift({
-          prize: prizeName,
-          mode: modeLabel,
-          handle: w.handle,
-          like: w.like,
-          rt: w.rt,
-          reply: w.reply,
-          follow: w.follow,
-          time: nowStr,
-        });
-      });
-
-      playWinFanfare();
-      launchConfetti();
-      renderWinnerHistory();
-      updateAnnouncementText();
-      recalculatePool();
-
-      document.getElementById('modalPrizeName').textContent = prizeName;
-      document.getElementById('modalWinnersContainer').innerHTML = winners
-        .map(
-          w => `
-          <div class="cobalt-card px-4 py-2.5 flex items-center justify-between">
-            <span class="font-black text-base sm:text-lg text-[#FFE66D]">${w.handle}</span>
-            <span class="text-xs font-bold bg-[#003366] px-2 py-0.5 rounded">
-              ${w.like ? '❤️' : ''}${w.rt ? '🔁' : ''}${w.reply ? '💬' : ''}${w.follow ? '👥' : ''}
-            </span>
-          </div>`
-        )
-        .join('');
-
-      document.getElementById('winnerModal').classList.remove('hidden');
-    }
-
-    function closeWinnerModal() {
-      document.getElementById('winnerModal').classList.add('hidden');
-    }
-
-    function renderWinnerHistory() {
-      const container = document.getElementById('winnerHistoryList');
-      document.getElementById('winnerTotalBadge').textContent = winnerHistory.length;
-      document.getElementById('tabWinnerCount').textContent = winnerHistory.length;
-
-      if (winnerHistory.length === 0) {
-        container.innerHTML = `
-          <div class="cobalt-card p-6 text-center text-[#9EE8E5]/70 text-xs sm:text-sm">
-            尚未抽出得獎者，快去上方選擇一種抽獎儀式開抽吧！
-          </div>`;
-        return;
-      }
-
-      container.innerHTML = winnerHistory
-        .map(
-          (item, i) => `
-          <div class="cobalt-card p-3 flex flex-wrap items-center justify-between gap-2">
-            <div class="space-y-0.5">
-              <div class="flex items-center gap-1.5">
-                <span class="bg-[#FB9966] text-[#132A46] text-[11px] font-bold px-2 py-0.5 rounded">
-                  ${item.prize}
-                </span>
-                <span class="text-[11px] text-[#9EE8E5]">${item.mode} ・ ${item.time}</span>
-              </div>
-              <div class="font-black text-sm sm:text-base text-[#FFE66D]">
-                ${item.handle}
-              </div>
-            </div>
-            <button onclick="removeWinnerEntry(${i})" class="text-xs text-[#9EE8E5] hover:text-[#FB9966] px-2 py-1">
-              刪除
-            </button>
-          </div>`
-        )
-        .join('');
-    }
-
-    function removeWinnerEntry(idx) {
-      winnerHistory.splice(idx, 1);
-      renderWinnerHistory();
-      updateAnnouncementText();
-      recalculatePool();
-    }
-
-    function clearWinnerHistory() {
-      winnerHistory = [];
-      renderWinnerHistory();
-      updateAnnouncementText();
-      recalculatePool();
-      showToast('已清除得獎紀錄！', '🧹');
-    }
-
-    function updateAnnouncementText() {
-      const textarea = document.getElementById('announcementTextarea');
-      if (winnerHistory.length === 0) {
-        textarea.value = `🎉 感謝大家熱情參與本次抽獎活動！\n✨ 幸運得獎名單公布如下：\n（抽出得獎者後將自動填入 @帳號 與獎項名稱）\n\n請得獎者於 48 小時內私訊聯絡領獎唷～♥`;
-        return;
-      }
-
-      const reversed = [...winnerHistory].reverse();
-      const lines = reversed.map(w => `🎁 ${w.prize} ➔ ${w.handle}`);
-      textarea.value = `🎉 感謝大家參與本次 X 抽獎活動！\n從志強的大球池裡抽出以下幸運得獎者：\n\n${lines.join('\n')}\n\n恭喜以上得獎的小夥伴！請於 48 小時內私訊聯絡我領取獎品唷～✨`;
-    }
-
-    function copyAnnouncement() {
-      const textarea = document.getElementById('announcementTextarea');
-      textarea.select();
-      textarea.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy');
-        playTone(784, 'sine', 0.1);
-        showToast('已複製中獎公告！可直接貼到 X 回覆囉！', '📋');
-      } catch (e) {
-        showToast('請手動全選文字框並按 Ctrl+C 複製', '⚠️');
-      }
-    }
-
-    // ==================== CSV & HELPER MODAL ====================
-    function exportParticipantsCSV() {
-      if (eligibleParticipants.length === 0) {
-        showToast('目前沒有可匯出的名單！', '⚠️');
-        return;
-      }
-      const header = '帳號,按愛心,轉推,留言,追隨發文者,籤數\n';
-      const rows = eligibleParticipants
-        .map(p => `${p.handle},${p.like ? '是' : '否'},${p.rt ? '是' : '否'},${p.reply ? '是' : '否'},${p.follow ? '是' : '否'},${p.tickets}`)
-        .join('\n');
-      const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+    /**
+     * 下載本機檔案
+     */
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `zichi_twitter_raffle_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = filename;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('已匯出 CSV 名單檔案！', '📥');
     }
 
-    function openHelperModal() {
-      document.getElementById('helperModal').classList.remove('hidden');
-    }
-
-    function closeHelperModal() {
-      document.getElementById('helperModal').classList.add('hidden');
-    }
-
-    function copyHelperScript() {
-      const box = document.getElementById('helperScriptBox');
-      box.select();
-      document.execCommand('copy');
-      showToast('已複製控制台抓取小工具！', '🛠️');
-    }
-
-    // ==================== CONFETTI ====================
-    function launchConfetti() {
-      const canvas = document.getElementById('confettiCanvas');
-      const ctx = canvas.getContext('2d');
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-
-      const particles = Array.from({ length: 90 }, () => ({
-        x: Math.random() * canvas.width,
-        y: -20 - Math.random() * 120,
-        vx: (Math.random() - 0.5) * 6,
-        vy: 3 + Math.random() * 5,
-        size: 7 + Math.random() * 7,
-        color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
-        rot: Math.random() * 360,
-        rotSpeed: (Math.random() - 0.5) * 10,
-        isCircle: Math.random() > 0.45,
-      }));
-
-      let frames = 0;
-      function step() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        particles.forEach(p => {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += 0.08;
-          p.rot += p.rotSpeed;
-
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate((p.rot * Math.PI) / 180);
-          ctx.fillStyle = p.color;
-          ctx.strokeStyle = '#FFFFFF';
-          ctx.lineWidth = 1;
-
-          if (p.isCircle) {
-            ctx.beginPath();
-            ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-          } else {
-            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
-          }
-          ctx.restore();
-        });
-
-        frames++;
-        if (frames < 150) {
-          requestAnimationFrame(step);
-        } else {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
+    /**
+     * 顯示推文網址驗證回饋
+     */
+    function setTweetUrlFeedback(message, type) {
+      if (!message) {
+        els.tweetUrlFeedback.className = 'hidden rounded-xl px-3.5 py-2.5 text-xs border';
+        els.tweetUrlFeedback.textContent = '';
+        return;
       }
-      requestAnimationFrame(step);
+      const cls =
+        type === 'error'
+          ? 'rounded-xl px-3.5 py-2.5 text-xs border bg-rose-500/15 border-rose-500/40 text-rose-200'
+          : 'rounded-xl px-3.5 py-2.5 text-xs border bg-emerald-500/15 border-emerald-500/40 text-emerald-200';
+      els.tweetUrlFeedback.className = cls;
+      els.tweetUrlFeedback.textContent = message;
     }
 
-    // ==================== INIT ====================
-    window.addEventListener('resize', () => {
-      if (currentDrawMode === 'wheel') drawWheel();
+    /**
+     * 解析 X / Twitter 推文網址
+     */
+    function parseTweetUrl(rawUrl) {
+      const trimmed = String(rawUrl || '').trim();
+      if (!trimmed) {
+        return { valid: false, empty: true, error: '請先貼上推文網址' };
+      }
+
+      let urlObj;
+      try {
+        const normalizedInput = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+        urlObj = new URL(normalizedInput);
+      } catch (_) {
+        return { valid: false, empty: false, error: '網址格式無效，請確認是否為完整的 X 或 Twitter 推文連結' };
+      }
+
+      const hostname = urlObj.hostname.toLowerCase().replace(/^www\.|^mobile\./, '');
+      const allowedHosts = new Set(['x.com', 'twitter.com']);
+      if (!allowedHosts.has(hostname)) {
+        return {
+          valid: false,
+          empty: false,
+          error: `目前僅支援 x.com 或 twitter.com 網域，偵測到：${hostname}`
+        };
+      }
+
+      const parts = urlObj.pathname.split('/').filter(Boolean);
+      // 支援 /<handle>/status/<tweetId> 或 /i/web/status/<tweetId>
+      const statusIdx = parts.findIndex((p) => p.toLowerCase() === 'status');
+      if (statusIdx === -1 || statusIdx + 1 >= parts.length) {
+        return {
+          valid: false,
+          empty: false,
+          error: '網址中找不到 /status/<推文ID> 路徑，請貼上單一推文連結'
+        };
+      }
+
+      const rawHandle = statusIdx > 0 ? parts[statusIdx - 1] : '';
+      const rawTweetId = String(parts[statusIdx + 1] || '').replace(/[^0-9]/g, '');
+      if (!rawTweetId) {
+        return { valid: false, empty: false, error: '無法從網址中解析出有效的數字推文 ID' };
+      }
+
+      const handleNorm = normalizeHandle(rawHandle);
+      const displayHandle = handleNorm.handle || '@unknown_host';
+      const pathHandle = handleNorm.key || 'i';
+      const canonicalUrl = `https://x.com/${pathHandle}/status/${rawTweetId}`;
+
+      return {
+        valid: true,
+        empty: false,
+        handle: displayHandle,
+        handleKey: handleNorm.key,
+        tweetId: rawTweetId,
+        canonicalUrl
+      };
+    }
+
+    /**
+     * 套用推文網址識別結果並同步至腳本與畫面
+     */
+    function applyTweetUrl(rawUrl, silent = false) {
+      const res = parseTweetUrl(rawUrl);
+      if (!res.valid) {
+        appState.parsedTweet = { handle: '', tweetId: '', canonicalUrl: '' };
+        els.parsedHostHandle.textContent = '尚未識別';
+        els.parsedTweetId.textContent = '尚未識別';
+        els.parsedCanonicalUrl.textContent = '尚未識別';
+        if (res.empty) {
+          setTweetUrlFeedback('', 'info');
+        } else {
+          setTweetUrlFeedback(res.error, 'error');
+          if (!silent) showToast(res.error, 'warning');
+        }
+        updateConsoleScript();
+        return;
+      }
+
+      appState.parsedTweet = {
+        handle: res.handle,
+        tweetId: res.tweetId,
+        canonicalUrl: res.canonicalUrl
+      };
+
+      els.parsedHostHandle.textContent = res.handle;
+      els.parsedTweetId.textContent = res.tweetId;
+      els.parsedCanonicalUrl.textContent = res.canonicalUrl;
+
+      if (res.handleKey) {
+        els.hostHandleInput.value = res.handle;
+      }
+      els.scriptTweetIdInput.value = res.tweetId;
+
+      setTweetUrlFeedback(
+        `已成功識別推文：主辦 ${res.handle} · 推文 ID ${res.tweetId}`,
+        'success'
+      );
+      updateConsoleScript();
+      renderAll();
+
+      if (!silent) {
+        showToast(`已識別推文 ${res.handle}（ID: ${res.tweetId}）`, 'success');
+      }
+    }
+
+    /**
+     * 將已識別的主辦帳號加入排除黑名單
+     */
+    function addIdentifiedHostToBlacklist() {
+      const hostNorm = normalizeHandle(els.hostHandleInput.value || appState.parsedTweet.handle);
+      if (!hostNorm.handle) {
+        showToast('尚無可加入排除名單的主辦帳號', 'warning');
+        return;
+      }
+      const existing = els.blacklistInput.value
+        .split(/[\n,]+/)
+        .map((s) => normalizeHandle(s).key)
+        .filter(Boolean);
+
+      if (!existing.includes(hostNorm.key)) {
+        const cur = els.blacklistInput.value.trim();
+        els.blacklistInput.value = cur ? `${cur}, ${hostNorm.handle}` : hostNorm.handle;
+        renderAll();
+        showToast(`已將 ${hostNorm.handle} 加入排除黑名單`, 'success');
+      } else {
+        showToast(`${hostNorm.handle} 已在排除黑名單中`, 'info');
+      }
+    }
+
+    /**
+     * 更新綁定推文 ID 與主辦帳號的 Console 擷取腳本
+     */
+    function updateConsoleScript() {
+      const hostNorm = normalizeHandle(els.hostHandleInput.value);
+      const targetHost = hostNorm.handle || '@your_brand_tw';
+      const targetTweetId = String(els.scriptTweetIdInput.value || '').replace(/[^0-9]/g, '') || 'YOUR_TWEET_ID';
+      const mode = els.scriptModeSelect.value || 'replies';
+
+      const scriptText = `(async function extractXGiveaway() {
+  const config = {
+    hostHandle: "${targetHost}",
+    tweetId: "${targetTweetId}",
+    mode: "${mode}",
+    maxScrolls: 12,
+    scrollDelayMs: 900
+  };
+
+  const collected = new Map();
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  for (let i = 0; i < config.maxScrolls; i++) {
+    document.querySelectorAll('article[data-testid="tweet"]').forEach((article) => {
+      const links = Array.from(article.querySelectorAll('a[href^="/"]'));
+      const userLink = links.find((a) => {
+        const href = a.getAttribute('href') || '';
+        return /^\\/[A-Za-z0-9_]+$/.test(href) && !['home', 'explore', 'notifications', 'messages', 'i'].includes(href.slice(1).toLowerCase());
+      });
+      if (!userLink) return;
+      const handle = '@' + userLink.getAttribute('href').slice(1);
+      const nameEl = article.querySelector('[data-testid="User-Name"] span');
+      const textEl = article.querySelector('[data-testid="tweetText"]');
+      const key = handle.toLowerCase();
+
+      if (!collected.has(key)) {
+        collected.set(key, {
+          handle,
+          name: (nameEl && nameEl.textContent) ? nameEl.textContent.trim() : handle,
+          replied: config.mode === 'replies',
+          reposted: false,
+          liked: false,
+          followed: false,
+          replyText: (textEl && textEl.textContent) ? textEl.textContent.trim() : '',
+          timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19)
+        });
+      }
     });
 
-    window.onload = function () {
-      initCustomPrizeSlots();
-      updateAnnouncementText();
-      loadDemoData();
-      generateKujiBoard();
-      renderGachaDomeBalls();
-    };
+    window.scrollBy(0, window.innerHeight * 0.85);
+    await sleep(config.scrollDelayMs);
+  }
+
+  const result = Array.from(collected.values());
+  const jsonStr = JSON.stringify(result, null, 2);
+  console.log('擷取完成，共 ' + result.length + ' 筆（目標推文 ' + config.tweetId + '）：');
+  console.log(jsonStr);
+  if (typeof copy === 'function') {
+    copy(jsonStr);
+    console.log('已自動複製 JSON 至剪貼簿，可直接貼回抽獎器！');
+  }
+  return result;
+})();`;
+
+      els.consoleScriptOutput.textContent = scriptText;
+    }
+
+    /**
+     * 渲染自動整理摘要卡片
+     */
+    function renderOrganizerSummary() {
+      const s = appState.organizerSummary;
+      els.orgSourceBadge.textContent = s.sourceLabel || '尚未整理';
+      els.orgRawCount.textContent = s.rawCount;
+      els.orgMergedCount.textContent = s.mergedCount;
+      els.orgCleanedCount.textContent = s.cleanedCount;
+      els.orgUniqueCount.textContent = s.uniqueCount;
+    }
+
+    /**
+     * 布林值寬鬆解析
+     */
+    function parseBoolFlag(val, defaultVal = false) {
+      if (typeof val === 'boolean') return val;
+      if (typeof val === 'number') return val > 0;
+      if (typeof val === 'string') {
+        const s = val.trim().toLowerCase();
+        if (['true', '1', 'yes', 'y', '是', '有', 'v', '✓', '✔'].includes(s)) return true;
+        if (['false', '0', 'no', 'n', '否', '無', ''].includes(s)) return false;
+      }
+      return defaultVal;
+    }
+
+    /**
+     * 智慧解析純文字/混合貼上內容為互動紀錄陣列
+     */
+    function parseSmartTextRecords(rawText) {
+      const lines = String(rawText || '')
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      const records = [];
+      let cleanedNoise = 0;
+      const noisePatterns = /^(正在載入|顯示更多|回覆|轉發|喜歡|書籤|分享|追蹤|追蹤中|關注|查看更多|see more|load more|replies|reposts|likes|follow)$/i;
+
+      for (const line of lines) {
+        if (noisePatterns.test(line)) {
+          cleanedNoise++;
+          continue;
+        }
+
+        const handleMatch = line.match(/@([A-Za-z0-9_]{1,30})/);
+        if (!handleMatch) {
+          cleanedNoise++;
+          continue;
+        }
+
+        const norm = normalizeHandle(handleMatch[1]);
+        if (!norm.handle || ['home', 'explore', 'notifications', 'messages', 'settings', 'i', 'hashtag', 'search'].includes(norm.key)) {
+          cleanedNoise++;
+          continue;
+        }
+
+        // 嘗試擷取括號或冒號前的顯示名稱
+        let name = norm.handle.slice(1);
+        const parenMatch = line.match(/[（(]([^()（）]{1,40})[）)]/);
+        if (parenMatch && !parenMatch[1].startsWith('@')) {
+          name = parenMatch[1].trim();
+        } else {
+          const beforeHandle = line.split(handleMatch[0])[0].trim().replace(/[:：\-–—|]+$/, '').trim();
+          if (beforeHandle && beforeHandle.length <= 32) {
+            name = beforeHandle;
+          }
+        }
+
+        const lowerLine = line.toLowerCase();
+        const hasReply = /回覆|留言|參加|抽獎|reply|comment/.test(lowerLine) || line.length > norm.handle.length + 2;
+        const hasRepost = /轉發|轉推|rt\b|repost|retweet/.test(lowerLine);
+        const hasLike = /愛心|按讚|喜歡|赞|like|heart/.test(lowerLine);
+        const hasFollow = /追蹤|關注|follow/.test(lowerLine);
+
+        records.push({
+          handle: norm.handle,
+          name,
+          replied: hasReply,
+          reposted: hasRepost,
+          liked: hasLike,
+          followed: hasFollow,
+          replyText: line,
+          timestamp: ''
+        });
+      }
+
+      return { records, cleanedNoise };
+    }
+
+    /**
+     * 解析 CSV 文字為互動紀錄陣列
+     */
+    function parseCsvRecords(csvText) {
+      const rows = [];
+      let cur = '';
+      let inQuotes = false;
+      const parsedLines = [];
+      let currentRow = [];
+
+      for (let i = 0; i < csvText.length; i++) {
+        const ch = csvText[i];
+        const next = csvText[i + 1];
+        if (ch === '"') {
+          if (inQuotes && next === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          currentRow.push(cur);
+          cur = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          currentRow.push(cur);
+          if (currentRow.some((cell) => cell.trim() !== '')) {
+            parsedLines.push(currentRow);
+          }
+          currentRow = [];
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur.length > 0 || currentRow.length > 0) {
+        currentRow.push(cur);
+        if (currentRow.some((cell) => cell.trim() !== '')) {
+          parsedLines.push(currentRow);
+        }
+      }
+
+      if (parsedLines.length === 0) return { records: rows, cleanedNoise: 0 };
+
+      const header = parsedLines[0].map((h) => h.trim().toLowerCase());
+      const hasHeader = header.some((h) => ['handle', 'username', 'user', '帳號', 'replied', '回覆', 'reposted', '轉發'].includes(h));
+      const startIdx = hasHeader ? 1 : 0;
+
+      const idxOf = (names, fallback) => {
+        for (const n of names) {
+          const i = header.indexOf(n);
+          if (i !== -1) return i;
+        }
+        return fallback;
+      };
+
+      const hIdx = hasHeader ? idxOf(['handle', 'username', 'user', '帳號'], 0) : 0;
+      const nIdx = hasHeader ? idxOf(['name', 'display_name', '名稱', '顯示名稱'], 1) : 1;
+      const repIdx = hasHeader ? idxOf(['replied', 'reply', '回覆'], 2) : 2;
+      const rpIdx = hasHeader ? idxOf(['reposted', 'repost', 'retweet', '轉發'], 3) : 3;
+      const lkIdx = hasHeader ? idxOf(['liked', 'like', '愛心', '按讚'], 4) : 4;
+      const flIdx = hasHeader ? idxOf(['followed', 'follow', '追蹤'], 5) : 5;
+      const txtIdx = hasHeader ? idxOf(['replytext', 'text', 'comment', '回覆內容', '留言'], 6) : 6;
+      const tsIdx = hasHeader ? idxOf(['timestamp', 'time', 'date', '時間'], 7) : 7;
+
+      let cleanedNoise = 0;
+      for (let i = startIdx; i < parsedLines.length; i++) {
+        const cols = parsedLines[i];
+        const norm = normalizeHandle(cols[hIdx]);
+        if (!norm.handle) {
+          cleanedNoise++;
+          continue;
+        }
+        rows.push({
+          handle: norm.handle,
+          name: (cols[nIdx] || '').trim() || norm.handle.slice(1),
+          replied: parseBoolFlag(cols[repIdx], false),
+          reposted: parseBoolFlag(cols[rpIdx], false),
+          liked: parseBoolFlag(cols[lkIdx], false),
+          followed: parseBoolFlag(cols[flIdx], false),
+          replyText: (cols[txtIdx] || '').trim(),
+          timestamp: (cols[tsIdx] || '').trim()
+        });
+      }
+
+      return { records: rows, cleanedNoise };
+    }
+
+    /**
+     * 執行智慧貼上與自動整理引擎
+     */
+    function runSmartOrganizer(rawInput, sourceLabel = '智慧貼上') {
+      const trimmed = String(rawInput || '').trim();
+      if (!trimmed) {
+        showToast('請先在輸入框貼上名單內容或上傳檔案', 'warning');
+        return;
+      }
+
+      let extracted = [];
+      let cleanedNoise = 0;
+      let detectedFormat = '純文字';
+
+      // 1. 嘗試解析 JSON
+      if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+        try {
+          const parsedJson = JSON.parse(trimmed);
+          const arr = Array.isArray(parsedJson)
+            ? parsedJson
+            : Array.isArray(parsedJson.records)
+              ? parsedJson.records
+              : Array.isArray(parsedJson.data)
+                ? parsedJson.data
+                : [];
+
+          detectedFormat = 'JSON';
+          for (const item of arr) {
+            if (!item || typeof item !== 'object') {
+              cleanedNoise++;
+              continue;
+            }
+            const norm = normalizeHandle(item.handle || item.username || item.user || item.screen_name);
+            if (!norm.handle) {
+              cleanedNoise++;
+              continue;
+            }
+            extracted.push({
+              handle: norm.handle,
+              name: String(item.name || item.displayName || norm.handle.slice(1)).trim(),
+              replied: parseBoolFlag(item.replied ?? item.reply, false),
+              reposted: parseBoolFlag(item.reposted ?? item.repost ?? item.retweeted, false),
+              liked: parseBoolFlag(item.liked ?? item.like, false),
+              followed: parseBoolFlag(item.followed ?? item.follow ?? item.following, false),
+              replyText: String(item.replyText ?? item.text ?? item.comment ?? '').trim(),
+              timestamp: String(item.timestamp ?? item.time ?? '').trim()
+            });
+          }
+        } catch (_) {
+          // 若非合法 JSON，退回 CSV / 純文字解析
+        }
+      }
+
+      // 2. 若非 JSON，判斷是否為 CSV
+      if (extracted.length === 0 && !trimmed.startsWith('[') && !trimmed.startsWith('{')) {
+        const firstLine = trimmed.split(/\r?\n/)[0] || '';
+        if (firstLine.includes(',') && /handle|username|replied|reposted|liked|followed|帳號|回覆/i.test(firstLine)) {
+          detectedFormat = 'CSV';
+          const csvRes = parseCsvRecords(trimmed);
+          extracted = csvRes.records;
+          cleanedNoise += csvRes.cleanedNoise;
+        }
+      }
+
+      // 3. 最後退回智慧純文字 / 混合貼上辨識
+      if (extracted.length === 0) {
+        detectedFormat = '智慧文字';
+        const txtRes = parseSmartTextRecords(trimmed);
+        extracted = txtRes.records;
+        cleanedNoise += txtRes.cleanedNoise;
+      }
+
+      const rawCount = extracted.length + cleanedNoise;
+      const hostNorm = normalizeHandle(els.hostHandleInput.value || appState.parsedTweet.handle);
+      const excludeHost = els.autoExcludeHostToggle.checked && Boolean(hostNorm.key);
+      const mergeSameUser = els.autoMergeSameUserToggle.checked;
+
+      const afterHostFilter = [];
+      for (const rec of extracted) {
+        const norm = normalizeHandle(rec.handle);
+        if (excludeHost && norm.key === hostNorm.key) {
+          cleanedNoise++;
+          continue;
+        }
+        afterHostFilter.push({
+          ...rec,
+          handle: norm.handle,
+          handleKey: norm.key
+        });
+      }
+
+      let mergedCount = 0;
+      const finalRecords = [];
+
+      if (mergeSameUser) {
+        const mapByHandle = new Map();
+        for (const rec of afterHostFilter) {
+          if (!mapByHandle.has(rec.handleKey)) {
+            mapByHandle.set(rec.handleKey, { ...rec });
+          } else {
+            mergedCount++;
+            const prev = mapByHandle.get(rec.handleKey);
+            prev.replied = prev.replied || rec.replied;
+            prev.reposted = prev.reposted || rec.reposted;
+            prev.liked = prev.liked || rec.liked;
+            prev.followed = prev.followed || rec.followed;
+            if ((!prev.name || prev.name === prev.handle.slice(1)) && rec.name) {
+              prev.name = rec.name;
+            }
+            if (!prev.replyText && rec.replyText) {
+              prev.replyText = rec.replyText;
+            } else if (rec.replyText && prev.replyText !== rec.replyText) {
+              prev.replyText = `${prev.replyText} / ${rec.replyText}`;
+            }
+            if (!prev.timestamp && rec.timestamp) {
+              prev.timestamp = rec.timestamp;
+            }
+          }
+        }
+        finalRecords.push(...mapByHandle.values());
+      } else {
+        finalRecords.push(...afterHostFilter);
+      }
+
+      appState.rawRecords = finalRecords;
+      appState.winners = [];
+      appState.organizerSummary = {
+        sourceLabel: `${sourceLabel}（${detectedFormat}）`,
+        rawCount,
+        mergedCount,
+        cleanedCount: cleanedNoise,
+        uniqueCount: new Set(finalRecords.map((r) => r.handleKey)).size
+      };
+
+      renderOrganizerSummary();
+      renderAll();
+      showToast(
+        `整理完成：共 ${finalRecords.length} 筆紀錄（合併 ${mergedCount} 筆、清理 ${cleanedNoise} 筆）`,
+        'success'
+      );
+    }
+
+    /**
+     * 載入範例資料
+     */
+    function loadSampleData() {
+      const jsonText = JSON.stringify(SAMPLE_INTERACTIONS, null, 2);
+      els.rawInputTextarea.value = jsonText;
+      runSmartOrganizer(jsonText, '範例資料');
+    }
+
+    /**
+     * 計算目前篩選條件下的有效候選人與未符合名單
+     */
+    function computeFilteredLists() {
+      const needReply = els.condReply.checked;
+      const needRepost = els.condRepost.checked;
+      const needLike = els.condLike.checked;
+      const needFollow = els.condFollow.checked;
+
+      const keywords = els.keywordFilterInput.value
+        .split(',')
+        .map((k) => k.trim().toLowerCase())
+        .filter(Boolean);
+
+      const blacklistSet = new Set(
+        els.blacklistInput.value
+          .split(/[\n,]+/)
+          .map((b) => normalizeHandle(b).key)
+          .filter(Boolean)
+      );
+
+      const dedupAccounts = els.dedupAccountsToggle.checked;
+
+      const eligibleAll = [];
+      const ineligibleList = [];
+
+      for (const rec of appState.rawRecords) {
+        const norm = normalizeHandle(rec.handle);
+        const item = {
+          ...rec,
+          handle: norm.handle || rec.handle,
+          handleKey: norm.key || String(rec.handle || '').toLowerCase()
+        };
+
+        const reasons = [];
+        if (blacklistSet.has(item.handleKey)) {
+          reasons.push('黑名單帳號');
+        }
+        if (needReply && !item.replied) {
+          reasons.push('缺少回覆');
+        }
+        if (needRepost && !item.reposted) {
+          reasons.push('缺少轉發');
+        }
+        if (needLike && !item.liked) {
+          reasons.push('缺少愛心');
+        }
+        if (needFollow && !item.followed) {
+          reasons.push('缺少追蹤');
+        }
+        if (keywords.length > 0) {
+          const textLower = String(item.replyText || '').toLowerCase();
+          const hitKeyword = keywords.some((kw) => textLower.includes(kw));
+          if (!hitKeyword) {
+            reasons.push('未包含指定關鍵字');
+          }
+        }
+
+        if (reasons.length === 0) {
+          eligibleAll.push(item);
+        } else {
+          ineligibleList.push({
+            ...item,
+            reasons
+          });
+        }
+      }
+
+      const uniqueMap = new Map();
+      for (const item of eligibleAll) {
+        if (!uniqueMap.has(item.handleKey)) {
+          uniqueMap.set(item.handleKey, item);
+        }
+      }
+
+      const eligibleUnique = Array.from(uniqueMap.values());
+      const eligiblePool = dedupAccounts ? eligibleUnique : eligibleAll;
+
+      return {
+        eligibleAll,
+        eligibleUnique,
+        eligiblePool,
+        ineligibleList
+      };
+    }
+
+    /**
+     * 顯示非阻塞式 Toast 提示訊息
+     * @param {string} message
+     * @param {'info'|'success'|'warning'|'error'} type
+     */
+    function showToast(message, type = 'info') {
+      const styles = {
+        info: {
+          box: 'bg-surfaceElev/95 border-sky-400/40 text-sky-100',
+          icon: 'ℹ️'
+        },
+        success: {
+          box: 'bg-surfaceElev/95 border-emerald-400/45 text-emerald-100',
+          icon: '✅'
+        },
+        warning: {
+          box: 'bg-surfaceElev/95 border-amber-400/45 text-amber-100',
+          icon: '⚠️'
+        },
+        error: {
+          box: 'bg-surfaceElev/95 border-rose-400/50 text-rose-100',
+          icon: '❌'
+        }
+      };
+
+      const cfg = styles[type] || styles.info;
+      els.toastContent.className = `flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-md text-sm font-medium ${cfg.box}`;
+      els.toastIcon.textContent = cfg.icon;
+      els.toastMessage.textContent = message;
+      els.toastBanner.classList.remove('hidden');
+
+      if (appState.toastTimer) {
+        clearTimeout(appState.toastTimer);
+      }
+      appState.toastTimer = setTimeout(() => {
+        els.toastBanner.classList.add('hidden');
+      }, 3600);
+    }
+
+    /**
+     * 複製文字至剪貼簿（相容 iFrame 與一般瀏覽器）
+     * @param {string} text
+     * @param {string} successMessage
+     */
+    function copyToClipboard(text, successMessage = '已複製到剪貼簿') {
+      const content = String(text || '');
+      if (!content) {
+        showToast('沒有可複製的內容', 'warning');
+        return;
+      }
+
+      try {
+        const tempTextarea = document.createElement('textarea');
+        tempTextarea.value = content;
+        tempTextarea.setAttribute('readonly', '');
+        tempTextarea.style.position = 'fixed';
+        tempTextarea.style.left = '-9999px';
+        document.body.appendChild(tempTextarea);
+        tempTextarea.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(tempTextarea);
+
+        if (ok) {
+          showToast(successMessage, 'success');
+          return;
+        }
+      } catch (_) {
+        // 退回至 Clipboard API
+      }
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard
+          .writeText(content)
+          .then(() => showToast(successMessage, 'success'))
+          .catch(() => showToast('複製失敗，請手動選取複製', 'error'));
+      } else {
+        showToast('無法自動複製，請手動選取內容複製', 'warning');
+      }
+    }
+
+    /**
+     * 渲染互動徽章小標籤
+     */
+    function renderInteractionBadges(rec) {
+      const badge = (active, label, activeClass) =>
+        active
+          ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border ${activeClass}">${label}</span>`
+          : `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800/70 text-slate-500 border border-slate-800 line-through">${label}</span>`;
+
+      return `
+        <div class="flex flex-wrap gap-1.5 mt-2">
+          ${badge(rec.replied, '回覆', 'bg-sky-500/15 text-sky-300 border-sky-500/30')}
+          ${badge(rec.reposted, '轉發', 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30')}
+          ${badge(rec.liked, '愛心', 'bg-rose-500/15 text-rose-300 border-rose-500/30')}
+          ${badge(rec.followed, '追蹤', 'bg-violet-500/15 text-violet-300 border-violet-500/30')}
+        </div>
+      `;
+    }
+
+    /**
+     * 渲染 KPI 統計數字
+     */
+    function renderStats(filtered) {
+      const quota = Math.max(1, parseInt(els.winnerCountInput.value, 10) || 1);
+      els.statTotalRaw.textContent = appState.rawRecords.length;
+      els.statEligibleUnique.textContent = filtered.eligibleUnique.length;
+      els.statEntriesDetail.textContent = `抽獎籤數：${filtered.eligiblePool.length} 籤`;
+      els.statIneligible.textContent = filtered.ineligibleList.length;
+      els.statWinnersCount.textContent = appState.winners.length;
+      els.statQuotaHint.textContent = `預計抽出 ${quota} 名`;
+
+      els.tabEligibleCount.textContent = filtered.eligiblePool.length;
+      els.tabIneligibleCount.textContent = filtered.ineligibleList.length;
+    }
+
+    /**
+     * 渲染候選人 / 未符合名單
+     */
+    function renderCandidateList(filtered) {
+      const q = appState.searchQuery.trim().toLowerCase();
+      const sourceList = appState.activeTab === 'eligible' ? filtered.eligiblePool : filtered.ineligibleList;
+
+      const matchesSearch = (item) => {
+        if (!q) return true;
+        return (
+          item.handle.toLowerCase().includes(q) ||
+          item.name.toLowerCase().includes(q) ||
+          (item.replyText || '').toLowerCase().includes(q)
+        );
+      };
+
+      const visibleItems = sourceList.filter(matchesSearch);
+
+      if (visibleItems.length === 0) {
+        const emptyText =
+          appState.rawRecords.length === 0
+            ? '目前尚無互動資料，請先「一鍵載入範例資料」或匯入 JSON / CSV 名單。'
+            : appState.activeTab === 'eligible'
+              ? '目前沒有符合所選條件的有效候選人，可嘗試放寬篩選條件或搜尋關鍵字。'
+              : '太棒了！目前沒有未符合條件的紀錄。';
+
+        els.candidateListContainer.innerHTML = `
+          <div class="rounded-xl border border-dashed border-slate-800 p-8 text-center text-xs sm:text-sm text-slate-400">
+            ${emptyText}
+          </div>
+        `;
+        return;
+      }
+
+      els.candidateListContainer.innerHTML = visibleItems
+        .map((item) => {
+          const isEligible = appState.activeTab === 'eligible';
+          const statusPill = isEligible
+            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">符合資格</span>`
+            : `<div class="flex flex-wrap gap-1 justify-end">${(item.reasons || [])
+                .map(
+                  (r) =>
+                    `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">${escapeHtml(r)}</span>`
+                )
+                .join('')}</div>`;
+
+          return `
+            <div class="rounded-xl bg-obsidian/80 border border-slate-800/90 hover:border-slate-700 p-3.5 transition">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-sm text-white truncate">${escapeHtml(item.name)}</span>
+                    <span class="font-mono text-xs text-sky-400">${escapeHtml(item.handle)}</span>
+                  </div>
+                  ${
+                    item.timestamp
+                      ? `<p class="text-[11px] text-slate-500 font-mono mt-0.5">${escapeHtml(item.timestamp)}</p>`
+                      : ''
+                  }
+                </div>
+                <div class="shrink-0">${statusPill}</div>
+              </div>
+
+              ${
+                item.replyText
+                  ? `<p class="mt-2 text-xs text-slate-300 bg-surface/80 rounded-lg p-2.5 border border-slate-800/80 leading-relaxed">"${escapeHtml(item.replyText)}"</p>`
+                  : `<p class="mt-2 text-[11px] text-slate-500 italic">（無回覆文字內容）</p>`
+              }
+
+              ${renderInteractionBadges(item)}
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * 渲染中獎者列表（支援單筆重抽與移除）
+     */
+    function renderWinnersList() {
+      els.winnersBadgeCount.textContent = `${appState.winners.length} 位中獎者`;
+
+      if (appState.winners.length === 0) {
+        els.winnersList.innerHTML = `
+          <div class="rounded-xl border border-dashed border-slate-800 p-6 text-center text-xs text-slate-500">
+            尚未抽出任何中獎者。完成篩選後即可開始抽獎！
+          </div>
+        `;
+        return;
+      }
+
+      els.winnersList.innerHTML = appState.winners
+        .map((win, idx) => {
+          return `
+            <div class="rounded-2xl bg-gradient-to-r from-sky-950/50 via-surfaceElev to-emerald-950/30 border border-emerald-400/35 p-4 animate-popIn">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-400 text-slate-950 font-mono">
+                      #${idx + 1}
+                    </span>
+                    <span class="text-base font-extrabold text-white">${escapeHtml(win.name)}</span>
+                    <span class="text-xs sm:text-sm font-mono font-semibold text-sky-300">${escapeHtml(win.handle)}</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400 font-mono">
+                    抽獎時間：${escapeHtml(win.drawnAt)}
+                  </p>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    data-redraw-index="${idx}"
+                    class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 transition cursor-pointer"
+                  >
+                    重新抽該名額
+                  </button>
+                  <button
+                    type="button"
+                    data-remove-winner-index="${idx}"
+                    class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/30 transition cursor-pointer"
+                  >
+                    移除
+                  </button>
+                </div>
+              </div>
+
+              ${
+                win.replyText
+                  ? `<p class="mt-2.5 text-xs text-slate-200 bg-obsidian/70 rounded-xl p-2.5 border border-slate-800 leading-relaxed">"${escapeHtml(win.replyText)}"</p>`
+                  : ''
+              }
+
+              ${renderInteractionBadges(win)}
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * 執行抽獎跑馬燈動畫並回傳抽中的候選人
+     * @param {Array<object>} pool
+     * @param {string} labelText
+     * @returns {Promise<object>}
+     */
+    function animateDrawFromPool(pool, labelText) {
+      return new Promise((resolve) => {
+        els.stageIdleState.classList.add('hidden');
+        els.stageSpinningState.classList.remove('hidden');
+        els.spinnerHandle.classList.remove('text-emerald-300');
+        els.spinnerHandle.classList.add('text-white');
+
+        const finalIndex = secureRandomInt(pool.length);
+        const chosen = pool[finalIndex];
+
+        let tick = 0;
+        const totalTicks = 22;
+        const intervalMs = 65;
+
+        const timer = setInterval(() => {
+          const previewItem = pool[secureRandomInt(pool.length)];
+          els.spinnerHandle.textContent = previewItem.handle;
+          els.spinnerName.textContent = `${previewItem.name} · ${labelText}`;
+          tick++;
+
+          if (tick >= totalTicks) {
+            clearInterval(timer);
+            els.spinnerHandle.textContent = chosen.handle;
+            els.spinnerHandle.classList.remove('text-white');
+            els.spinnerHandle.classList.add('text-emerald-300');
+            els.spinnerName.textContent = `🎉 恭喜 ${chosen.name}（${labelText}）`;
+            resolve(chosen);
+          }
+        }, intervalMs);
+      });
+    }
+
+    /**
+     * 格式化目前時間字串
+     */
+    function formatNowTimestamp() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }
+
+    /**
+     * 開始批次抽獎流程
+     */
+    async function handleStartDraw() {
+      if (appState.isDrawing) return;
+
+      const filtered = computeFilteredLists();
+      if (filtered.eligiblePool.length === 0) {
+        showToast('目前沒有符合條件的有效候選人可供抽獎', 'warning');
+        return;
+      }
+
+      const requestedCount = Math.max(1, Math.min(100, parseInt(els.winnerCountInput.value, 10) || 1));
+      els.winnerCountInput.value = requestedCount;
+
+      const allowMultiWin = els.allowMultiWinToggle.checked;
+      const alreadyWonHandles = new Set(appState.winners.map((w) => w.handleKey));
+
+      let availablePool = allowMultiWin
+        ? [...filtered.eligiblePool]
+        : filtered.eligiblePool.filter((item) => !alreadyWonHandles.has(item.handleKey));
+
+      if (availablePool.length === 0) {
+        showToast('所有符合資格的候選人皆已中獎，請開啟「允許同一帳號重複中獎」或清除中獎紀錄', 'warning');
+        return;
+      }
+
+      const drawSlots = Math.min(requestedCount, availablePool.length);
+      if (drawSlots < requestedCount) {
+        showToast(`可用候選人僅剩 ${drawSlots} 位，本次將抽出 ${drawSlots} 名`, 'info');
+      }
+
+      appState.isDrawing = true;
+      els.btnStartDraw.disabled = true;
+
+      for (let i = 0; i < drawSlots; i++) {
+        const slotLabel = `第 ${appState.winners.length + 1} 位中獎者`;
+        const winnerCandidate = await animateDrawFromPool(availablePool, slotLabel);
+
+        const winnerEntry = {
+          ...winnerCandidate,
+          drawnAt: formatNowTimestamp()
+        };
+        appState.winners.push(winnerEntry);
+        renderWinnersList();
+        renderStats(filtered);
+
+        if (!allowMultiWin) {
+          alreadyWonHandles.add(winnerCandidate.handleKey);
+          availablePool = availablePool.filter((item) => !alreadyWonHandles.has(item.handleKey));
+          if (availablePool.length === 0) break;
+        }
+      }
+
+      appState.isDrawing = false;
+      els.btnStartDraw.disabled = false;
+      showToast(`抽獎完成！目前已抽出 ${appState.winners.length} 位中獎者`, 'success');
+    }
+
+    /**
+     * 重新抽指定索引的中獎名額
+     * @param {number} index
+     */
+    async function handleRedrawSlot(index) {
+      if (appState.isDrawing || index < 0 || index >= appState.winners.length) return;
+
+      const filtered = computeFilteredLists();
+      if (filtered.eligiblePool.length === 0) {
+        showToast('目前沒有有效候選人可重新抽取', 'warning');
+        return;
+      }
+
+      const allowMultiWin = els.allowMultiWinToggle.checked;
+      const otherWinnersHandles = new Set(
+        appState.winners
+          .filter((_, idx) => idx !== index)
+          .map((w) => w.handleKey)
+      );
+
+      const candidatePool = allowMultiWin
+        ? [...filtered.eligiblePool]
+        : filtered.eligiblePool.filter((item) => !otherWinnersHandles.has(item.handleKey));
+
+      if (candidatePool.length === 0) {
+        showToast('沒有其他不重複的候選人可替換此名額', 'warning');
+        return;
+      }
+
+      appState.isDrawing = true;
+      els.btnStartDraw.disabled = true;
+
+      const newWinner = await animateDrawFromPool(candidatePool, `重抽第 ${index + 1} 位`);
+      appState.winners[index] = {
+        ...newWinner,
+        drawnAt: formatNowTimestamp()
+      };
+
+      appState.isDrawing = false;
+      els.btnStartDraw.disabled = false;
+      renderWinnersList();
+      showToast(`已重新抽出第 #${index + 1} 位中獎者：${newWinner.handle}`, 'success');
+    }
+
+    /**
+     * 產生中獎名單純文字摘要
+     */
+    function buildWinnersSummaryText() {
+      if (appState.winners.length === 0) return '';
+      const lines = ['🎉 推文抽獎中獎名單 🎉', `抽獎時間：${formatNowTimestamp()}`, ''];
+      appState.winners.forEach((w, idx) => {
+        lines.push(`${idx + 1}. ${w.name} (${w.handle})`);
+        if (w.replyText) {
+          lines.push(`   留言：${w.replyText}`);
+        }
+      });
+      return lines.join('\n');
+    }
+
+    /**
+     * 匯出中獎名單 CSV
+     */
+    function exportWinnersCsv() {
+      if (appState.winners.length === 0) {
+        showToast('目前尚無中獎者可匯出', 'warning');
+        return;
+      }
+      const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+      const header = ['名次', '帳號', '顯示名稱', '回覆', '轉發', '愛心', '追蹤', '回覆內容', '抽獎時間'].map(escapeCsv).join(',');
+      const rows = appState.winners.map((w, i) =>
+        [
+          i + 1,
+          w.handle,
+          w.name,
+          w.replied ? '是' : '否',
+          w.reposted ? '是' : '否',
+          w.liked ? '是' : '否',
+          w.followed ? '是' : '否',
+          w.replyText,
+          w.drawnAt
+        ]
+          .map(escapeCsv)
+          .join(',')
+      );
+
+      const csvWithBom = '\uFEFF' + [header, ...rows].join('\n');
+      downloadFile(csvWithBom, `giveaway_winners_${Date.now()}.csv`, 'text/csv;charset=utf-8;');
+      showToast('已匯出中獎名單 CSV 檔案', 'success');
+    }
+
+    /**
+     * HTML 字元跳脫防止 XSS
+     */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * 切換候選人檢視分頁
+     */
+    function setActiveTab(tabName) {
+      appState.activeTab = tabName;
+      if (tabName === 'eligible') {
+        els.tabEligible.className =
+          'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition cursor-pointer';
+        els.tabIneligible.className =
+          'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition cursor-pointer';
+      } else {
+        els.tabIneligible.className =
+          'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition cursor-pointer';
+        els.tabEligible.className =
+          'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition cursor-pointer';
+      }
+      renderCandidateList(computeFilteredLists());
+    }
+
+    /**
+     * 統一刷新畫面
+     */
+    function renderAll() {
+      const filtered = computeFilteredLists();
+      renderStats(filtered);
+      renderCandidateList(filtered);
+      renderWinnersList();
+    }
+
+    /**
+     * 綁定所有事件監聽器
+     */
+    function bindEvents() {
+      // 推文網址識別相關事件
+      els.btnParseTweetUrl.addEventListener('click', () => applyTweetUrl(els.tweetUrlInput.value, false));
+      els.tweetUrlInput.addEventListener('paste', () => {
+        setTimeout(() => applyTweetUrl(els.tweetUrlInput.value, false), 10);
+      });
+      els.tweetUrlInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          applyTweetUrl(els.tweetUrlInput.value, false);
+        }
+      });
+      els.btnFillDemoTweetUrl.addEventListener('click', () => {
+        els.tweetUrlInput.value = DEMO_TWEET_URL;
+        applyTweetUrl(DEMO_TWEET_URL, false);
+      });
+      els.btnClearTweetUrl.addEventListener('click', () => {
+        els.tweetUrlInput.value = '';
+        applyTweetUrl('', true);
+        showToast('已清除推文網址', 'info');
+      });
+      els.btnBlacklistHost.addEventListener('click', addIdentifiedHostToBlacklist);
+
+      // 錨點平滑捲動
+      document.querySelectorAll('[data-scroll-target]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-scroll-target');
+          const el = document.getElementById(targetId);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      });
+
+      // 範例與智慧整理按鈕
+      els.btnLoadSample.addEventListener('click', loadSampleData);
+      els.btnLoadSampleTop.addEventListener('click', loadSampleData);
+      els.btnParseTextarea.addEventListener('click', () => runSmartOrganizer(els.rawInputTextarea.value, '智慧貼上'));
+
+      els.autoMergeSameUserToggle.addEventListener('change', () => {
+        if (els.rawInputTextarea.value.trim()) {
+          runSmartOrganizer(els.rawInputTextarea.value, '重新整理');
+        }
+      });
+      els.autoExcludeHostToggle.addEventListener('change', () => {
+        if (els.rawInputTextarea.value.trim()) {
+          runSmartOrganizer(els.rawInputTextarea.value, '重新整理');
+        }
+      });
+
+      els.btnClearData.addEventListener('click', () => {
+        appState.rawRecords = [];
+        appState.winners = [];
+        appState.organizerSummary = {
+          sourceLabel: '尚未整理',
+          rawCount: 0,
+          mergedCount: 0,
+          cleanedCount: 0,
+          uniqueCount: 0
+        };
+        els.rawInputTextarea.value = '';
+        els.stageSpinningState.classList.add('hidden');
+        els.stageIdleState.classList.remove('hidden');
+        renderOrganizerSummary();
+        renderAll();
+        showToast('已清空所有名單與中獎紀錄', 'info');
+      });
+
+      // 下載 JSON / CSV 範本
+      els.btnDownloadJsonTemplate.addEventListener('click', () => {
+        downloadFile(JSON.stringify(SAMPLE_INTERACTIONS.slice(0, 3), null, 2), 'x_giveaway_template.json', 'application/json');
+        showToast('已下載 JSON 名單範本', 'success');
+      });
+
+      els.btnDownloadCsvTemplate.addEventListener('click', () => {
+        const sampleCsv = [
+          'handle,name,replied,reposted,liked,followed,replyText,timestamp',
+          '"@luna_chen_tw","Luna 陳",true,true,true,true,"參加抽獎！#X抽獎 @kevin_wu_tw","2026-12-13 18:00:00"',
+          '"@momo_design","Momo 設計",true,true,true,false,"留言參加 #X抽獎","2026-12-13 18:05:00"'
+        ].join('\n');
+        downloadFile('\uFEFF' + sampleCsv, 'x_giveaway_template.csv', 'text/csv;charset=utf-8;');
+        showToast('已下載 CSV 名單範本', 'success');
+      });
+
+      // 上傳檔案
+      els.fileUploadInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const content = String(ev.target?.result || '');
+          els.rawInputTextarea.value = content;
+          runSmartOrganizer(content, `檔案：${file.name}`);
+        };
+        reader.onerror = () => {
+          showToast('讀取檔案時發生錯誤', 'error');
+        };
+        reader.readAsText(file, 'utf-8');
+        e.target.value = '';
+      });
+
+      // Console 腳本產生與複製（同步推文 ID 與主辦帳號）
+      els.hostHandleInput.addEventListener('input', () => {
+        updateConsoleScript();
+        renderAll();
+      });
+      els.scriptTweetIdInput.addEventListener('input', updateConsoleScript);
+      els.scriptModeSelect.addEventListener('change', updateConsoleScript);
+      els.btnCopyConsoleScript.addEventListener('click', () => {
+        copyToClipboard(els.consoleScriptOutput.textContent, '已複製綁定目標推文的 Console 擷取腳本');
+      });
+
+      // 篩選條件變更即時重算
+      [
+        els.condReply,
+        els.condRepost,
+        els.condLike,
+        els.condFollow,
+        els.keywordFilterInput,
+        els.blacklistInput,
+        els.dedupAccountsToggle,
+        els.winnerCountInput
+      ].forEach((inputEl) => {
+        inputEl.addEventListener('input', renderAll);
+        inputEl.addEventListener('change', renderAll);
+      });
+
+      // 候選人分頁與搜尋
+      els.tabEligible.addEventListener('click', () => setActiveTab('eligible'));
+      els.tabIneligible.addEventListener('click', () => setActiveTab('ineligible'));
+      els.candidateSearchInput.addEventListener('input', (e) => {
+        appState.searchQuery = e.target.value;
+        renderCandidateList(computeFilteredLists());
+      });
+
+      // 抽獎與中獎者操作
+      els.btnStartDraw.addEventListener('click', handleStartDraw);
+
+      els.btnResetWinners.addEventListener('click', () => {
+        if (appState.isDrawing) return;
+        appState.winners = [];
+        els.stageSpinningState.classList.add('hidden');
+        els.stageIdleState.classList.remove('hidden');
+        renderAll();
+        showToast('已清除中獎紀錄', 'info');
+      });
+
+      els.btnCopyWinnersText.addEventListener('click', () => {
+        if (appState.winners.length === 0) {
+          showToast('目前尚無中獎者可複製', 'warning');
+          return;
+        }
+        copyToClipboard(buildWinnersSummaryText(), '已複製中獎名單文字');
+      });
+
+      els.btnExportWinnersCsv.addEventListener('click', exportWinnersCsv);
+
+      // 中獎者卡片事件委派（重抽單一名額 / 移除）
+      els.winnersList.addEventListener('click', (e) => {
+        const redrawBtn = e.target.closest('[data-redraw-index]');
+        if (redrawBtn) {
+          const idx = parseInt(redrawBtn.getAttribute('data-redraw-index'), 10);
+          handleRedrawSlot(idx);
+          return;
+        }
+
+        const removeBtn = e.target.closest('[data-remove-winner-index]');
+        if (removeBtn) {
+          if (appState.isDrawing) return;
+          const idx = parseInt(removeBtn.getAttribute('data-remove-winner-index'), 10);
+          if (idx >= 0 && idx < appState.winners.length) {
+            const removed = appState.winners.splice(idx, 1)[0];
+            renderAll();
+            showToast(`已移除中獎者 ${removed.handle}`, 'info');
+          }
+        }
+      });
+
+      // 關閉 Toast
+      els.toastClose.addEventListener('click', () => {
+        els.toastBanner.classList.add('hidden');
+      });
+    }
+
+    // 初始化應用程式
+    window.addEventListener('DOMContentLoaded', () => {
+      els.tweetUrlInput.value = DEMO_TWEET_URL;
+      applyTweetUrl(DEMO_TWEET_URL, true);
+      updateConsoleScript();
+      bindEvents();
+      loadSampleData();
+    });
   </script>
 </body>
 </html>
