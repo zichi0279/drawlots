@@ -941,8 +941,8 @@
     hostHandle: "${targetHost}".toLowerCase(),
     tweetId: "${targetTweetId}",
     mode: "${mode}",
-    maxScrolls: 15,
-    scrollDelayMs: 900
+    maxScrolls: 18,
+    scrollDelayMs: 950
   };
 
   const path = location.pathname.toLowerCase();
@@ -955,14 +955,40 @@
 
   const reservedPaths = new Set([
     'home', 'explore', 'notifications', 'messages', 'settings', 'i',
-    'search', 'compose', 'lists', 'bookmarks', 'communities', 'premium'
+    'search', 'compose', 'lists', 'bookmarks', 'communities', 'premium', 'tos', 'privacy'
   ]);
 
   const collected = new Map();
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const scrollBox = document.querySelector('[aria-label][role="dialog"] section')?.parentElement || null;
 
+  // 尋找真正可捲動的彈窗容器（轉發/愛心名單彈窗）
+  function findScrollableDialogBox() {
+    const dialogs = Array.from(document.querySelectorAll('[role="dialog"]'));
+    for (const dlg of dialogs) {
+      const candidates = [dlg, ...Array.from(dlg.querySelectorAll('div'))];
+      for (const el of candidates) {
+        const style = getComputedStyle(el);
+        if ((style.overflowY === 'auto' || style.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 40) {
+          return el;
+        }
+      }
+    }
+    return null;
+  }
+
+  // 多重策略擷取 @帳號（優先讀取使用者區塊內的 @username 文字，再比對個人主頁連結）
   function extractHandleFromContainer(el) {
+    const userNameBox = el.querySelector('[data-testid="User-Name"], [data-testid="UserName"]');
+    const searchScope = userNameBox || el;
+    const spans = Array.from(searchScope.querySelectorAll('span'));
+    for (const s of spans) {
+      const txt = (s.textContent || '').trim();
+      const m = txt.match(/^@([A-Za-z0-9_]{1,30})$/);
+      if (m && !reservedPaths.has(m[1].toLowerCase())) {
+        return '@' + m[1];
+      }
+    }
+
     const links = Array.from(el.querySelectorAll('a[href^="/"]'));
     for (const a of links) {
       const href = (a.getAttribute('href') || '').split('?')[0];
@@ -974,18 +1000,20 @@
     return '';
   }
 
-  console.log('🚀 開始擷取 X 互動名單，偵測模式：' + detectedMode);
+  function scanVisibleItems() {
+    // 1. 掃描推文回覆（支援不同大小的 tweet testid）
+    document.querySelectorAll('article[data-testid="tweet"], article[role="article"]').forEach((article) => {
+      // 若為原推文主文（網址本身對應的推文且非回覆），則略過
+      const statusLinks = Array.from(article.querySelectorAll('a[href*="/status/"]'));
+      const isTargetMainPost = config.tweetId !== 'YOUR_TWEET_ID' &&
+        statusLinks.some((a) => (a.getAttribute('href') || '').includes('/status/' + config.tweetId)) &&
+        !article.textContent.includes('回覆 @') &&
+        !article.textContent.includes('Replying to');
 
-  for (let i = 0; i < config.maxScrolls; i++) {
-    // 1. 擷取回覆串推文
-    document.querySelectorAll('article[data-testid="tweet"]').forEach((article) => {
-      // 略過主推文本身（若網址含推文 ID 且該貼文內有該狀態連結且無回覆對象）
-      const timeLink = article.querySelector('a[href*="/status/' + config.tweetId + '"]');
-      const isMainTweet = Boolean(timeLink) && article.querySelector('[data-testid="reply"]') && collected.size === 0;
       const handle = extractHandleFromContainer(article);
       if (!handle) return;
       const key = handle.toLowerCase();
-      if (key === config.hostHandle || isMainTweet) return;
+      if (isTargetMainPost || key === config.hostHandle) return;
 
       const nameEl = article.querySelector('[data-testid="User-Name"] span');
       const textEl = article.querySelector('[data-testid="tweetText"]');
@@ -1012,15 +1040,16 @@
       collected.set(key, prev);
     });
 
-    // 2. 擷取轉發 / 愛心 / 追蹤者彈窗或清單中的 UserCell
-    document.querySelectorAll('[data-testid="UserCell"]').forEach((cell) => {
+    // 2. 掃描轉發 / 愛心 / 追蹤者列表（不分大小寫匹配 userCell）
+    document.querySelectorAll('[data-testid="UserCell"], [data-testid="userCell"], [data-testid="cellInnerDiv"] button[role="button"]').forEach((node) => {
+      const cell = node.closest('[data-testid="UserCell"], [data-testid="userCell"], [data-testid="cellInnerDiv"]') || node;
       const handle = extractHandleFromContainer(cell);
       if (!handle) return;
       const key = handle.toLowerCase();
       if (key === config.hostHandle) return;
 
       const spans = Array.from(cell.querySelectorAll('span')).map((s) => s.textContent.trim()).filter(Boolean);
-      const displayName = spans.find((t) => !t.startsWith('@') && t !== '追蹤' && t !== '跟隨中' && t !== 'Follow' && t !== 'Following') || handle.slice(1);
+      const displayName = spans.find((t) => !t.startsWith('@') && !/^(追蹤|跟隨中|跟隨你|Follow|Following|Follows you)$/i.test(t)) || handle.slice(1);
       const followsYou = spans.some((t) => /跟隨你|Follows you/i.test(t));
 
       const prev = collected.get(key) || {
@@ -1039,36 +1068,60 @@
       if (detectedMode === 'followers' || followsYou) prev.followed = true;
       collected.set(key, prev);
     });
+  }
 
+  console.log('🚀 開始擷取 X 互動名單，偵測模式：' + detectedMode);
+
+  let idleRounds = 0;
+  let lastCount = 0;
+  for (let i = 0; i < config.maxScrolls; i++) {
+    scanVisibleItems();
+    if (collected.size === lastCount) {
+      idleRounds++;
+      if (idleRounds >= 3 && collected.size > 0) break;
+    } else {
+      idleRounds = 0;
+      lastCount = collected.size;
+    }
+
+    const scrollBox = findScrollableDialogBox();
     if (scrollBox) {
-      scrollBox.scrollBy(0, 700);
+      scrollBox.scrollBy(0, 750);
     } else {
       window.scrollBy(0, window.innerHeight * 0.85);
     }
     await sleep(config.scrollDelayMs);
   }
+  scanVisibleItems();
 
   const result = Array.from(collected.values());
+  window.__X_GIVEAWAY_DATA__ = result;
   const jsonStr = JSON.stringify(result, null, 2);
-  console.log('✅ 擷取完成！共 ' + result.length + ' 筆不重複帳號（模式：' + detectedMode + '）');
-  console.log(jsonStr);
 
-  // 同時自動下載 JSON 檔並嘗試寫入剪貼簿
+  if (result.length === 0) {
+    console.warn('⚠️ 未偵測到任何參加者！請確認：(1) 頁面已載入留言或轉發/愛心名單 (2) 主辦帳號 ' + config.hostHandle + ' 是否設定正確。');
+  } else {
+    console.log('✅ 擷取完成！共 ' + result.length + ' 筆不重複帳號（模式：' + detectedMode + '）');
+    console.log(jsonStr);
+  }
+
   try {
-    const blob = new Blob([jsonStr], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'x_' + detectedMode + '_' + config.tweetId + '.json';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    console.log('💾 已自動下載 JSON 檔案，可直接上傳或貼入抽獎器！');
+    if (typeof copy === 'function' && result.length > 0) {
+      copy(jsonStr);
+      console.log('📋 已自動複製 JSON 至剪貼簿，可直接回到抽獎器貼上！');
+    }
   } catch (e) {}
 
   try {
-    if (typeof copy === 'function') {
-      copy(jsonStr);
-      console.log('📋 已自動複製 JSON 至剪貼簿！');
+    if (result.length > 0) {
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'x_' + detectedMode + '_' + config.tweetId + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      console.log('💾 已自動下載 JSON 檔案！');
     }
   } catch (e) {}
 
