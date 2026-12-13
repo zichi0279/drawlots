@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>志強抽獎大球池 ⋮ 抽獎機 ⋮ </title>
+  <title>志強抽獎大球池 ⋮ 抽獎機 ⋮</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -739,6 +739,13 @@
             <button onclick="loadDemoData()" class="pool-btn-coral px-3.5 py-1.5 text-xs">
               ✨ 載入示範名單
             </button>
+            <label class="pool-btn-teal px-3.5 py-1.5 text-xs cursor-pointer" title="匯入 .txt 或 .csv 名單檔">
+              📁 匯入 TXT/CSV
+              <input id="importFileInput" type="file" accept=".txt,.csv,text/plain,text/csv" onchange="handleImportFile(event)" class="hidden" />
+            </label>
+            <button onclick="smartImportFromClipboard()" class="pool-btn-cobalt px-3.5 py-1.5 text-xs" title="一鍵讀取剪貼簿並自動新增所有 @帳號">
+              📋 智慧新增剪貼簿帳號
+            </button>
             <button onclick="openHelperModal()" class="pool-btn-cobalt px-3.5 py-1.5 text-xs">
               🛠️ 一鍵抓取小工具
             </button>
@@ -765,40 +772,52 @@
         <!-- 3-Column Paste Boxes -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
           <div class="cobalt-card p-3.5 flex flex-col space-y-2">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-1">
               <span class="text-xs sm:text-sm font-bold text-[#FF9ECD]">❤️ 按愛心 (Likes)</span>
-              <span id="rawLikeCount" class="font-pixel text-xs bg-[#003366] text-[#72F2DF] px-2 py-0.5 rounded">0 筆</span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="pasteFromClipboard('likesInput', '按愛心')" class="pool-btn-cobalt px-2 py-0.5 text-[11px]" title="從剪貼簿一鍵貼上並解析">📋 貼上</button>
+                <span id="rawLikeCount" class="font-pixel text-xs bg-[#003366] text-[#72F2DF] px-2 py-0.5 rounded">0 筆</span>
+              </div>
             </div>
             <textarea
               id="likesInput"
               rows="4"
-              placeholder="貼上喜歡名單文字或 @帳號..."
+              oninput="autoParseDebounced()"
+              placeholder="貼上喜歡名單文字或 @帳號（貼上後自動解析）..."
               class="pool-input w-full p-2.5 text-xs resize-y"
             ></textarea>
           </div>
 
           <div class="cobalt-card p-3.5 flex flex-col space-y-2">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-1">
               <span class="text-xs sm:text-sm font-bold text-[#72F2DF]">🔁 轉推 (Retweets)</span>
-              <span id="rawRtCount" class="font-pixel text-xs bg-[#003366] text-[#72F2DF] px-2 py-0.5 rounded">0 筆</span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="pasteFromClipboard('retweetsInput', '轉推')" class="pool-btn-cobalt px-2 py-0.5 text-[11px]" title="從剪貼簿一鍵貼上並解析">📋 貼上</button>
+                <span id="rawRtCount" class="font-pixel text-xs bg-[#003366] text-[#72F2DF] px-2 py-0.5 rounded">0 筆</span>
+              </div>
             </div>
             <textarea
               id="retweetsInput"
               rows="4"
-              placeholder="貼上轉發名單文字或 @帳號..."
+              oninput="autoParseDebounced()"
+              placeholder="貼上轉發名單文字或 @帳號（貼上後自動解析）..."
               class="pool-input w-full p-2.5 text-xs resize-y"
             ></textarea>
           </div>
 
           <div class="cobalt-card p-3.5 flex flex-col space-y-2">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-1">
               <span class="text-xs sm:text-sm font-bold text-[#FFE66D]">💬 留言 (Replies)</span>
-              <span id="rawReplyCount" class="font-pixel text-xs bg-[#003366] text-[#72F2DF] px-2 py-0.5 rounded">0 筆</span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="pasteFromClipboard('repliesInput', '留言')" class="pool-btn-cobalt px-2 py-0.5 text-[11px]" title="從剪貼簿一鍵貼上並解析">📋 貼上</button>
+                <span id="rawReplyCount" class="font-pixel text-xs bg-[#003366] text-[#72F2DF] px-2 py-0.5 rounded">0 筆</span>
+              </div>
             </div>
             <textarea
               id="repliesInput"
               rows="4"
-              placeholder="貼上貼文留言串文字..."
+              oninput="autoParseDebounced()"
+              placeholder="貼上貼文留言串文字（貼上後自動解析）..."
               class="pool-input w-full p-2.5 text-xs resize-y"
             ></textarea>
           </div>
@@ -810,12 +829,16 @@
             <span class="text-xs sm:text-sm font-bold text-[#72F2DF]">
               👥 追隨發文者名單 (Followers / Following Author)
             </span>
-            <span id="rawFollowCount" class="font-pixel text-xs bg-[#003366] text-[#72F2DF] px-2 py-0.5 rounded">0 筆</span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="pasteFromClipboard('followersInput', '追隨發文者')" class="pool-btn-cobalt px-2 py-0.5 text-[11px]" title="從剪貼簿一鍵貼上並解析">📋 貼上</button>
+              <span id="rawFollowCount" class="font-pixel text-xs bg-[#003366] text-[#72F2DF] px-2 py-0.5 rounded">0 筆</span>
+            </div>
           </div>
           <textarea
             id="followersInput"
             rows="2"
-            placeholder="貼上發文者追隨者名單或 @帳號（系統會自動比對每位參與者是否已追隨發文者）..."
+            oninput="autoParseDebounced()"
+            placeholder="貼上發文者追隨者名單或 @帳號（貼上後自動比對追隨狀態）..."
             class="pool-input w-full p-2 text-xs resize-y"
           ></textarea>
         </div>
@@ -835,8 +858,9 @@
             <input
               id="manualHandleInput"
               type="text"
-              placeholder="@手動新增帳號"
-              class="pool-input px-2.5 py-1.5 text-xs w-36"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();addManualParticipant();}"
+              placeholder="@輸入或貼上多個帳號（按Enter加入）"
+              class="pool-input px-2.5 py-1.5 text-xs w-52 sm:w-60"
             />
             <label class="text-xs flex items-center gap-1 bg-[#003366] px-2 py-1.5 rounded border border-[#38D9C6]/40 cursor-pointer">
               <input type="checkbox" id="manualLike" checked class="accent-[#FB9966]" /> ❤️
@@ -1024,30 +1048,52 @@
   <div id="helperModal" class="hidden fixed inset-0 z-40 bg-[#04182B]/75 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="paint-window max-w-xl w-full animate-modal">
       <div class="paint-titlebar">
-        <span class="font-pixel font-bold text-sm">🛠️ X (Twitter) 互動名單一鍵抓取小工具</span>
+        <span class="font-pixel font-bold text-sm">🛠️ X (Twitter) 全自動捲動抓取小工具</span>
         <button onclick="closeHelperModal()" class="paint-win-ctrl bg-[#FB9966]">×</button>
       </div>
       <div class="p-5 space-y-3.5 text-xs sm:text-sm">
         <div class="cobalt-card p-3.5 space-y-2 leading-relaxed text-[#E0F7FA]">
-          <p>
-            在電腦版 Chrome / Edge 開啟該篇 X 貼文（或「喜歡 / 轉發 / 追隨者」名單視窗），按 <kbd class="bg-[#003366] border border-[#38D9C6] px-1.5 py-0.5 rounded font-mono text-[#FFE66D]">F12</kbd> 切換到 <b>Console (主控台)</b>，貼上以下程式碼並按 Enter，即可自動複製畫面上所有 <code class="text-[#FB9966] font-bold">@帳號</code>：
-          </p>
+          <p class="font-bold text-[#FFE66D]">✨ 升級版「全自動往下滑動收集器」使用步驟：</p>
+          <ol class="list-decimal list-inside space-y-1 text-xs">
+            <li>在電腦版瀏覽器開啟 X 貼文（或點開「喜歡 / 轉發 / 追隨者」列表）。</li>
+            <li>按 <kbd class="bg-[#003366] border border-[#38D9C6] px-1.5 py-0.5 rounded font-mono text-[#FFE66D]">F12</kbd> 切換到 <b>Console (主控台)</b>，貼上腳本並按 <b>Enter</b>。</li>
+            <li>腳本會<b>自動慢慢往下捲動頁面</b>，邊滑邊收集所有 <code class="text-[#FB9966] font-bold">@帳號</code>，滑到底後自動複製到剪貼簿（中途想提前停止也可直接點網頁一下）。</li>
+            <li>回到本頁對應欄位點擊「<b>📋 貼上</b>」，就會自動貼入並整理好名單！</li>
+          </ol>
         </div>
 
         <textarea
           id="helperScriptBox"
           readonly
-          rows="5"
+          rows="7"
           class="pool-input w-full font-mono text-xs p-3"
-        >(() => {
-  const handles = [...new Set([...document.querySelectorAll('a[href^="/"]')].map(a => a.getAttribute('href')).filter(h => /^\/[A-Za-z0-9_]{1,15}$/.test(h)).map(h => '@' + h.slice(1)))];
-  copy(handles.join('\n'));
-  console.log('✅ 已成功抓取並複製 ' + handles.length + ' 個帳號！', handles);
+        >(async () => {
+  const set = new Set();
+  const ignore = new Set(['home','explore','notifications','messages','i','settings','compose','search']);
+  let stop = false, idle = 0, lastSize = 0;
+  window.addEventListener('click', () => { stop = true; }, { once: true });
+  const grab = () => document.querySelectorAll('a[href^="/"]').forEach(a => {
+    const m = (a.getAttribute('href') || '').match(/^\/([A-Za-z0-9_]{1,15})$/);
+    if (m && !ignore.has(m[1].toLowerCase())) set.add('@' + m[1].toLowerCase());
+  });
+  console.log('🚀 開始全自動捲動收集 @帳號（點擊頁面任意處可提前結束）...');
+  while (!stop && idle < 4) {
+    grab();
+    window.scrollBy(0, 750);
+    await new Promise(r => setTimeout(r, 900));
+    grab();
+    idle = set.size === lastSize ? idle + 1 : 0;
+    lastSize = set.size;
+    console.log(`⏳ 目前已收集 ${set.size} 個帳號...`);
+  }
+  const list = [...set].join('\n');
+  try { await navigator.clipboard.writeText(list); } catch (e) { copy(list); }
+  console.log(`✅ 完成！共收集並複製 ${set.size} 個帳號，請回抽獎機點擊「📋 貼上」！`);
 })();</textarea>
 
         <div class="flex justify-between items-center">
           <button onclick="copyHelperScript()" class="pool-btn-teal px-4 py-2 text-xs sm:text-sm">
-            📋 複製抓取腳本
+            📋 複製全自動抓取腳本
           </button>
           <button onclick="closeHelperModal()" class="pool-btn-cobalt px-4 py-2 text-xs sm:text-sm">
             關閉視窗
@@ -1178,7 +1224,7 @@
       return Array.from(found);
     }
 
-    function parseAllInputs() {
+    function parseAllInputs(silent = false) {
       const likes = extractHandlesFromText(document.getElementById('likesInput').value);
       const rts = extractHandlesFromText(document.getElementById('retweetsInput').value);
       const replies = extractHandlesFromText(document.getElementById('repliesInput').value);
@@ -1204,38 +1250,154 @@
 
       participants = Array.from(map.values());
       recalculatePool();
-      playTone(587.33, 'sine', 0.12);
-      showToast(`已成功整理 ${participants.length} 位不重複互動帳號（已偵測 ${followers.length} 筆追隨名單）！`, '⚡');
+      if (!silent) {
+        playTone(587.33, 'sine', 0.12);
+        showToast(`已成功整理 ${participants.length} 位不重複互動帳號（已偵測 ${followers.length} 筆追隨名單）！`, '⚡');
+      }
+    }
+
+    let autoParseTimer = null;
+    function autoParseDebounced() {
+      clearTimeout(autoParseTimer);
+      autoParseTimer = setTimeout(() => {
+        parseAllInputs(true);
+      }, 280);
+    }
+
+    async function pasteFromClipboard(targetId, labelName) {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.readText) {
+          throw new Error('Clipboard API unavailable');
+        }
+        const text = await navigator.clipboard.readText();
+        if (!text || !text.trim()) {
+          showToast('剪貼簿目前是空的喔！', '⚠️');
+          return;
+        }
+        const box = document.getElementById(targetId);
+        box.value = text;
+        parseAllInputs();
+        showToast(`已自動貼入「${labelName}」名單並完成解析！`, '📋');
+      } catch (err) {
+        const box = document.getElementById(targetId);
+        if (box) box.focus();
+        showToast('瀏覽器限制自動讀取剪貼簿，請直接按 Ctrl+V 貼上（會自動解析）！', '⌨️');
+      }
     }
 
     function addManualParticipant() {
       const input = document.getElementById('manualHandleInput');
-      let raw = input.value.trim();
-      if (!raw) {
-        showToast('請輸入要新增的 @帳號！', '⚠️');
+      const rawText = input.value.trim();
+      if (!rawText) {
+        showToast('請輸入要新增的 @帳號（可一次貼上多個）！', '⚠️');
         return;
       }
-      if (!raw.startsWith('@')) raw = '@' + raw;
-      raw = raw.toLowerCase();
+
+      const handles = extractHandlesFromText(rawText);
+      if (handles.length === 0) {
+        // 支援單一無 @ 符號且含點號或底線的帳號
+        const fallback = rawText.replace(/^@+/, '').toLowerCase();
+        if (fallback) handles.push('@' + fallback);
+      }
 
       const like = document.getElementById('manualLike').checked;
       const rt = document.getElementById('manualRt').checked;
       const reply = document.getElementById('manualReply').checked;
       const follow = document.getElementById('manualFollow').checked;
 
-      const existing = participants.find(p => p.handle === raw);
-      if (existing) {
-        existing.like = existing.like || like;
-        existing.rt = existing.rt || rt;
-        existing.reply = existing.reply || reply;
-        existing.follow = existing.follow || follow;
-      } else {
-        participants.unshift({ handle: raw, like, rt, reply, follow, tickets: 1 });
-      }
+      let addedCount = 0;
+      handles.forEach(h => {
+        const existing = participants.find(p => p.handle === h);
+        if (existing) {
+          existing.like = existing.like || like;
+          existing.rt = existing.rt || rt;
+          existing.reply = existing.reply || reply;
+          existing.follow = existing.follow || follow;
+        } else {
+          participants.unshift({ handle: h, like, rt, reply, follow, tickets: 1 });
+          addedCount++;
+        }
+      });
+
       input.value = '';
       recalculatePool();
       playTone(740, 'sine', 0.08);
-      showToast(`已加入 ${raw} 到抽獎球池！`, '➕');
+      if (handles.length === 1) {
+        showToast(`已自動加入 ${handles[0]} 到抽獎球池！`, '➕');
+      } else {
+        showToast(`已批次解析 ${handles.length} 個帳號（新增 ${addedCount} 位、更新 ${handles.length - addedCount} 位）！`, '⚡');
+      }
+    }
+
+    function handleImportFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const content = String(e.target.result || '');
+        const handles = extractHandlesFromText(content);
+        if (handles.length === 0) {
+          showToast('檔案中沒有偵測到有效的 @帳號！', '⚠️');
+          return;
+        }
+        const likesBox = document.getElementById('likesInput');
+        const current = likesBox.value.trim();
+        likesBox.value = current ? `${current}\n${handles.join('\n')}` : handles.join('\n');
+        parseAllInputs();
+        showToast(`已從「${file.name}」自動匯入 ${handles.length} 個帳號！`, '📁');
+        event.target.value = '';
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    async function smartImportFromClipboard() {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.readText) {
+          throw new Error('Clipboard API unavailable');
+        }
+        const text = await navigator.clipboard.readText();
+        const handles = extractHandlesFromText(text);
+        if (handles.length === 0) {
+          showToast('剪貼簿中沒有偵測到 @帳號喔！', '⚠️');
+          return;
+        }
+        const likesBox = document.getElementById('likesInput');
+        const current = likesBox.value.trim();
+        likesBox.value = current ? `${current}\n${handles.join('\n')}` : handles.join('\n');
+        parseAllInputs();
+        showToast(`已從剪貼簿自動抽出並新增 ${handles.length} 個帳號！`, '✨');
+      } catch (err) {
+        const input = document.getElementById('manualHandleInput');
+        if (input) input.focus();
+        showToast('請直接在輸入框按 Ctrl+V 貼上，就會自動新增所有帳號！', '⌨️');
+      }
+    }
+
+    function toggleCustomPrizeEditor() {
+      const editor = document.getElementById('customPrizeEditor');
+      if (!editor) return;
+      editor.classList.toggle('hidden');
+      playTone(600, 'sine', 0.06);
+    }
+
+    function syncCustomSlot(index) {
+      const input = document.getElementById(`customSlotInput${index}`);
+      if (!input) return;
+      customPrizeSlots[index] = input.value;
+    }
+
+    function applyCustomSlot(index) {
+      const val = (customPrizeSlots[index] || '').trim() || `自製獎品 #${index + 1}`;
+      document.getElementById('prizeNameInput').value = val;
+      playTone(640, 'sine', 0.07);
+      showToast(`已套用自製獎品：${val}`, '🎁');
+    }
+
+    function initCustomPrizeSlots() {
+      customPrizeSlots.forEach((val, idx) => {
+        const input = document.getElementById(`customSlotInput${idx}`);
+        if (input) input.value = val;
+      });
     }
 
     function removeParticipant(handle) {
@@ -1267,7 +1429,6 @@
       const reqRt = document.getElementById('reqRt').checked;
       const reqReply = document.getElementById('reqReply').checked;
       const reqFollow = document.getElementById('reqFollow').checked;
-
       const excludeWinners = document.getElementById('excludeWinners').checked;
 
       const blacklist = new Set(
@@ -1290,15 +1451,14 @@
         if (excludeWinners && pastWinnerHandles.has(hLower)) return;
 
         let pass = filterMode === 'any'
-          ? (p.like || p.rt || p.reply)
+          ? (p.like || p.rt || p.reply || p.follow)
           : ((!reqLike || p.like) && (!reqRt || p.rt) && (!reqReply || p.reply) && (!reqFollow || p.follow));
 
         if (pass) {
-          const tickets = 1;
-          if (p.follow) followedCount += 1;
-          p.tickets = tickets;
+          p.tickets = 1;
           eligibleParticipants.push(p);
-          totalTickets += tickets;
+          totalTickets += 1;
+          if (p.follow) followedCount += 1;
         }
       });
 
@@ -1334,11 +1494,7 @@
             <div class="flex items-center gap-2 min-w-0">
               <span class="font-pixel text-[#9EE8E5] w-6 text-right">${String(idx + 1).padStart(2, '0')}.</span>
               <span class="font-bold text-white truncate">${p.handle}</span>
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
-                p.follow
-                  ? 'bg-[#00AA90]/35 text-[#72F2DF] border border-[#72F2DF]/60'
-                  : 'bg-[#003366]/80 text-[#9EE8E5]/70 border border-[#38D9C6]/25'
-              }">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-pixel shrink-0 ${p.follow ? 'bg-[#00AA90]/35 text-[#72F2DF] border border-[#72F2DF]/60' : 'bg-[#003366]/80 text-[#9EE8E5]/55 border border-[#38D9C6]/25'}">
                 ${p.follow ? '👥 已追隨' : '未追隨'}
               </span>
             </div>
@@ -1379,7 +1535,6 @@
       return chosen;
     }
 
-    // ==================== DEMO DATA & URL ====================
     function parseTweetUrlDemo() {
       const url = document.getElementById('tweetUrlInput').value.trim();
       if (!url) {
@@ -1396,41 +1551,9 @@
       document.getElementById('likesInput').value = `@momo_art22\n@sora_blue99\n@kurumi_chan\n@poolcore_kid\n@yume_pastel\n@haru_sketch\n@neko_tea07\n@star_puding\n@kawa_illust\n@aoi_dreamer\n@choco_mint88\n@zichi_27`;
       document.getElementById('retweetsInput').value = `@momo_art22\n@kurumi_chan\n@poolcore_kid\n@haru_sketch\n@neko_tea07\n@aoi_dreamer\n@melody_pop\n@zichi_27`;
       document.getElementById('repliesInput').value = `之七老師畫風超可愛！已轉推按愛心！ @momo_art22\n抽抽抽！好喜歡泳池球池配色！ @poolcore_kid\n來參加志強抽獎囉～ @haru_sketch\n希望抽中正比頭像！ @star_puding\n路過支持！ @choco_mint88`;
-      document.getElementById('followersInput').value = `@momo_art22\n@kurumi_chan\n@poolcore_kid\n@yume_pastel\n@haru_sketch\n@neko_tea07\n@aoi_dreamer\n@melody_pop`;
+      document.getElementById('followersInput').value = `@momo_art22\n@kurumi_chan\n@poolcore_kid\n@haru_sketch\n@neko_tea07\n@aoi_dreamer\n@choco_mint88`;
       parseAllInputs();
       showToast('已載入之七的抽獎示範名單！', '🎉');
-    }
-
-    // ==================== CUSTOM PRIZE SLOTS ====================
-    function initCustomPrizeSlots() {
-      customPrizeSlots.forEach((val, idx) => {
-        const input = document.getElementById(`customSlotInput${idx}`);
-        if (input) input.value = val;
-      });
-      const mainInput = document.getElementById('prizeNameInput');
-      if (mainInput && !mainInput.value.trim()) {
-        mainInput.value = customPrizeSlots[0];
-      }
-    }
-
-    function toggleCustomPrizeEditor() {
-      const editor = document.getElementById('customPrizeEditor');
-      if (!editor) return;
-      editor.classList.toggle('hidden');
-      playTone(600, 'sine', 0.06);
-    }
-
-    function syncCustomSlot(index) {
-      const input = document.getElementById(`customSlotInput${index}`);
-      if (!input) return;
-      customPrizeSlots[index] = input.value;
-    }
-
-    function applyCustomSlot(index) {
-      const val = (customPrizeSlots[index] || '').trim() || `自製獎品 #${index + 1}`;
-      document.getElementById('prizeNameInput').value = val;
-      playTone(640, 'sine', 0.07);
-      showToast(`已套用自製獎品：${val}`, '🎁');
     }
 
     // ==================== DRAW MODE SWITCHING ====================
