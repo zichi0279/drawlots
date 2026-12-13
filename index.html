@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>志強的抽獎大球池 ⋮ Twitter 抽獎機 ⋮ - Paint</title>
+  <title>志強抽獎大球池 ⋮  抽獎機 ⋮ </title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -461,11 +461,12 @@
           <!-- Clean Prize & Count Controls -->
           <div class="flex flex-wrap items-center gap-2">
             <div class="flex items-center gap-1.5 bg-[#003B73]/45 backdrop-blur-md border border-[#FB9966]/75 rounded px-3 py-1.5">
-              <span class="text-xs font-bold text-[#FB9966] whitespace-nowrap">🎁 獎項</span>
+              <span class="text-xs font-bold text-[#FB9966] whitespace-nowrap">🎁 自製獎項</span>
               <input
                 id="prizeNameInput"
                 type="text"
                 value="頭獎：正比彩色頭像委託乙張"
+                placeholder="輸入自製獎品名稱..."
                 class="bg-transparent text-white text-xs sm:text-sm font-bold focus:outline-none w-44 sm:w-52"
               />
             </div>
@@ -477,10 +478,33 @@
               <option value="5">抽 5 位</option>
             </select>
 
-            <div class="flex gap-1">
-              <button onclick="setQuickPrize('頭獎：正比彩色頭像委託乙張')" class="pool-btn-coral px-2.5 py-1.5 text-xs">頭獎</button>
-              <button onclick="setQuickPrize('二獎：Q版點心時間插圖')" class="pool-btn-teal px-2.5 py-1.5 text-xs">二獎</button>
-              <button onclick="setQuickPrize('三獎：可愛表符驚喜包')" class="pool-btn-cobalt px-2.5 py-1.5 text-xs">三獎</button>
+            <div class="flex items-center gap-1">
+              <button onclick="applyCustomSlot(0)" id="slot-btn-0" class="pool-btn-coral px-2.5 py-1.5 text-xs" title="套用自製獎品 1">自製1</button>
+              <button onclick="applyCustomSlot(1)" id="slot-btn-1" class="pool-btn-teal px-2.5 py-1.5 text-xs" title="套用自製獎品 2">自製2</button>
+              <button onclick="applyCustomSlot(2)" id="slot-btn-2" class="pool-btn-cobalt px-2.5 py-1.5 text-xs" title="套用自製獎品 3">自製3</button>
+              <button onclick="toggleCustomPrizeEditor()" class="pool-btn-cobalt px-2 py-1.5 text-xs" title="編輯自製獎品清單">✎</button>
+            </div>
+          </div>
+
+          <!-- Custom Prize Presets Editor Drawer -->
+          <div id="customPrizeEditor" class="hidden w-full cobalt-card p-3 mt-1 space-y-2 text-xs">
+            <div class="flex items-center justify-between text-[#9EE8E5] font-pixel">
+              <span>CUSTOM PRIZES ・ 自訂獎品預設槽</span>
+              <button onclick="toggleCustomPrizeEditor()" class="text-[#FB9966] hover:underline cursor-pointer">完成</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="flex items-center gap-1.5 bg-[#003366]/70 p-1.5 rounded border border-[#FB9966]/50">
+                <span class="text-[#FB9966] font-bold shrink-0">#1</span>
+                <input id="customSlotInput0" type="text" oninput="syncCustomSlot(0)" class="bg-transparent text-white w-full focus:outline-none" />
+              </div>
+              <div class="flex items-center gap-1.5 bg-[#003366]/70 p-1.5 rounded border border-[#00AA90]/50">
+                <span class="text-[#72F2DF] font-bold shrink-0">#2</span>
+                <input id="customSlotInput1" type="text" oninput="syncCustomSlot(1)" class="bg-transparent text-white w-full focus:outline-none" />
+              </div>
+              <div class="flex items-center gap-1.5 bg-[#003366]/70 p-1.5 rounded border border-[#5CC8FF]/50">
+                <span class="text-[#9EE8E5] font-bold shrink-0">#3</span>
+                <input id="customSlotInput2" type="text" oninput="syncCustomSlot(2)" class="bg-transparent text-white w-full focus:outline-none" />
+              </div>
             </div>
           </div>
         </div>
@@ -780,6 +804,22 @@
           </div>
         </div>
 
+        <!-- Followers List Paste Box (Follow Status Detection) -->
+        <div class="cobalt-card p-3.5 flex flex-col space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm font-bold text-[#72F2DF]">
+              👥 追隨發文者名單 (Followers / Following Author)
+            </span>
+            <span id="rawFollowCount" class="font-pixel text-xs bg-[#003366] text-[#72F2DF] px-2 py-0.5 rounded">0 筆</span>
+          </div>
+          <textarea
+            id="followersInput"
+            rows="2"
+            placeholder="貼上發文者追隨者名單或 @帳號（系統會自動比對每位參與者是否已追隨發文者）..."
+            class="pool-input w-full p-2 text-xs resize-y"
+          ></textarea>
+        </div>
+
         <!-- Action & Manual Add Bar -->
         <div class="cobalt-card p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
@@ -807,6 +847,9 @@
             <label class="text-xs flex items-center gap-1 bg-[#003366] px-2 py-1.5 rounded border border-[#38D9C6]/40 cursor-pointer">
               <input type="checkbox" id="manualReply" class="accent-[#FFE66D]" /> 💬
             </label>
+            <label class="text-xs flex items-center gap-1 bg-[#003366] px-2 py-1.5 rounded border border-[#38D9C6]/40 cursor-pointer" title="已追隨發文者">
+              <input type="checkbox" id="manualFollow" checked class="accent-[#38D9C6]" /> 👥
+            </label>
             <button onclick="addManualParticipant()" class="pool-btn-teal px-3 py-1.5 text-xs">
               ＋加入
             </button>
@@ -817,7 +860,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-5 cobalt-card p-4 space-y-3.5 text-xs sm:text-sm">
             <div class="font-pixel text-xs text-[#FB9966] border-b border-[#38D9C6]/25 pb-1.5">
-              FILTER &amp; WEIGHT RULES ・ 資格篩選與加權
+              FILTER RULES ・ 資格篩選
             </div>
 
             <div class="space-y-1.5">
@@ -843,23 +886,14 @@
                 <label class="flex items-center gap-1 bg-[#003366] px-2 py-1 rounded border border-[#FFE66D]/50 cursor-pointer">
                   <input type="checkbox" id="reqReply" onchange="recalculatePool()" /> 必留言 💬
                 </label>
+                <label class="flex items-center gap-1 bg-[#003366] px-2 py-1 rounded border border-[#38D9C6]/60 cursor-pointer">
+                  <input type="checkbox" id="reqFollow" onchange="recalculatePool()" /> 必追隨 👥
+                </label>
               </div>
             </div>
 
             <div class="space-y-1.5">
-              <div class="text-xs text-[#9EE8E5] font-bold">2. 籤數加權</div>
-              <label class="flex items-center gap-2 bg-[#003B73] p-2 rounded border border-[#38D9C6]/35 cursor-pointer text-xs">
-                <input type="checkbox" id="weightRt" onchange="recalculatePool()" class="accent-[#00AA90]" />
-                <span>🔁 有轉推額外 <b>+1 籤</b></span>
-              </label>
-              <label class="flex items-center gap-2 bg-[#003B73] p-2 rounded border border-[#38D9C6]/35 cursor-pointer text-xs">
-                <input type="checkbox" id="weightReply" onchange="recalculatePool()" class="accent-[#00AA90]" />
-                <span>💬 有留言額外 <b>+1 籤</b></span>
-              </label>
-            </div>
-
-            <div class="space-y-1.5">
-              <div class="text-xs text-[#9EE8E5] font-bold">3. 排除名單</div>
+              <div class="text-xs text-[#9EE8E5] font-bold">2. 排除名單</div>
               <label class="flex items-center gap-2 bg-[#003B73] p-2 rounded border border-[#38D9C6]/35 cursor-pointer text-xs">
                 <input type="checkbox" id="excludeWinners" checked onchange="recalculatePool()" class="accent-[#FB9966]" />
                 <span>🚫 自動排除已中獎帳號</span>
@@ -881,6 +915,9 @@
                 <span>📋 球池抽獎名單</span>
                 <span class="bg-[#FB9966] text-[#132A46] font-pixel px-2 py-0.5 rounded text-xs">
                   <span id="eligibleUserCount">0</span> 人 / <span id="totalTicketCount">0</span> 籤
+                </span>
+                <span class="bg-[#00AA90]/35 border border-[#72F2DF]/60 text-[#E0F7FA] font-pixel px-2 py-0.5 rounded text-xs">
+                  已追隨 <span id="followedUserCount">0</span> 人
                 </span>
               </div>
               <button onclick="exportParticipantsCSV()" class="pool-btn-teal px-2.5 py-1 text-xs">
@@ -993,7 +1030,7 @@
       <div class="p-5 space-y-3.5 text-xs sm:text-sm">
         <div class="cobalt-card p-3.5 space-y-2 leading-relaxed text-[#E0F7FA]">
           <p>
-            在電腦版 Chrome / Edge 開啟該篇 X 貼文（或「喜歡 / 轉發」名單視窗），按 <kbd class="bg-[#003366] border border-[#38D9C6] px-1.5 py-0.5 rounded font-mono text-[#FFE66D]">F12</kbd> 切換到 <b>Console (主控台)</b>，貼上以下程式碼並按 Enter，即可自動複製畫面上所有 <code class="text-[#FB9966] font-bold">@帳號</code>：
+            在電腦版 Chrome / Edge 開啟該篇 X 貼文（或「喜歡 / 轉發 / 追隨者」名單視窗），按 <kbd class="bg-[#003366] border border-[#38D9C6] px-1.5 py-0.5 rounded font-mono text-[#FFE66D]">F12</kbd> 切換到 <b>Console (主控台)</b>，貼上以下程式碼並按 Enter，即可自動複製畫面上所有 <code class="text-[#FB9966] font-bold">@帳號</code>：
           </p>
         </div>
 
@@ -1038,6 +1075,12 @@
     let soundEnabled = true;
 
     let wheelRotation = 0;
+    // 自製獎品預設槽（可自由修改）
+    let customPrizeSlots = [
+      '頭獎：正比彩色頭像委託乙張',
+      '二獎：Q版點心時間插圖',
+      '三獎：可愛表符驚喜包',
+    ];
     // Strict 3-Color Palette for Lucky Wheel: Coral, Turquoise, Cobalt
     const WHEEL_3_COLORS = ['#FB9966', '#00AA90', '#005CAF'];
     const CONFETTI_COLORS = ['#FB9966', '#00AA90', '#005CAF', '#FFE66D', '#38D9C6'];
@@ -1139,15 +1182,17 @@
       const likes = extractHandlesFromText(document.getElementById('likesInput').value);
       const rts = extractHandlesFromText(document.getElementById('retweetsInput').value);
       const replies = extractHandlesFromText(document.getElementById('repliesInput').value);
+      const followers = extractHandlesFromText(document.getElementById('followersInput').value);
 
       document.getElementById('rawLikeCount').textContent = `${likes.length} 筆`;
       document.getElementById('rawRtCount').textContent = `${rts.length} 筆`;
       document.getElementById('rawReplyCount').textContent = `${replies.length} 筆`;
+      document.getElementById('rawFollowCount').textContent = `${followers.length} 筆`;
 
       const map = new Map();
       const upsert = (handle, field) => {
         if (!map.has(handle)) {
-          map.set(handle, { handle, like: false, rt: false, reply: false, tickets: 1 });
+          map.set(handle, { handle, like: false, rt: false, reply: false, follow: false, tickets: 1 });
         }
         map.get(handle)[field] = true;
       };
@@ -1155,11 +1200,12 @@
       likes.forEach(h => upsert(h, 'like'));
       rts.forEach(h => upsert(h, 'rt'));
       replies.forEach(h => upsert(h, 'reply'));
+      followers.forEach(h => upsert(h, 'follow'));
 
       participants = Array.from(map.values());
       recalculatePool();
       playTone(587.33, 'sine', 0.12);
-      showToast(`已成功整理 ${participants.length} 位不重複互動帳號！`, '⚡');
+      showToast(`已成功整理 ${participants.length} 位不重複互動帳號（已偵測 ${followers.length} 筆追隨名單）！`, '⚡');
     }
 
     function addManualParticipant() {
@@ -1175,14 +1221,16 @@
       const like = document.getElementById('manualLike').checked;
       const rt = document.getElementById('manualRt').checked;
       const reply = document.getElementById('manualReply').checked;
+      const follow = document.getElementById('manualFollow').checked;
 
       const existing = participants.find(p => p.handle === raw);
       if (existing) {
         existing.like = existing.like || like;
         existing.rt = existing.rt || rt;
         existing.reply = existing.reply || reply;
+        existing.follow = existing.follow || follow;
       } else {
-        participants.unshift({ handle: raw, like, rt, reply, tickets: 1 });
+        participants.unshift({ handle: raw, like, rt, reply, follow, tickets: 1 });
       }
       input.value = '';
       recalculatePool();
@@ -1201,9 +1249,11 @@
       document.getElementById('likesInput').value = '';
       document.getElementById('retweetsInput').value = '';
       document.getElementById('repliesInput').value = '';
+      document.getElementById('followersInput').value = '';
       document.getElementById('rawLikeCount').textContent = '0 筆';
       document.getElementById('rawRtCount').textContent = '0 筆';
       document.getElementById('rawReplyCount').textContent = '0 筆';
+      document.getElementById('rawFollowCount').textContent = '0 筆';
       recalculatePool();
       showToast('已清空所有互動名單！', '🗑️');
     }
@@ -1216,9 +1266,8 @@
       const reqLike = document.getElementById('reqLike').checked;
       const reqRt = document.getElementById('reqRt').checked;
       const reqReply = document.getElementById('reqReply').checked;
+      const reqFollow = document.getElementById('reqFollow').checked;
 
-      const weightRt = document.getElementById('weightRt').checked;
-      const weightReply = document.getElementById('weightReply').checked;
       const excludeWinners = document.getElementById('excludeWinners').checked;
 
       const blacklist = new Set(
@@ -1233,6 +1282,7 @@
 
       eligibleParticipants = [];
       let totalTickets = 0;
+      let followedCount = 0;
 
       participants.forEach(p => {
         const hLower = p.handle.toLowerCase();
@@ -1241,12 +1291,11 @@
 
         let pass = filterMode === 'any'
           ? (p.like || p.rt || p.reply)
-          : ((!reqLike || p.like) && (!reqRt || p.rt) && (!reqReply || p.reply));
+          : ((!reqLike || p.like) && (!reqRt || p.rt) && (!reqReply || p.reply) && (!reqFollow || p.follow));
 
         if (pass) {
-          let tickets = 1;
-          if (weightRt && p.rt) tickets += 1;
-          if (weightReply && p.reply) tickets += 1;
+          const tickets = 1;
+          if (p.follow) followedCount += 1;
           p.tickets = tickets;
           eligibleParticipants.push(p);
           totalTickets += tickets;
@@ -1255,6 +1304,7 @@
 
       document.getElementById('eligibleUserCount').textContent = eligibleParticipants.length;
       document.getElementById('totalTicketCount').textContent = totalTickets;
+      document.getElementById('followedUserCount').textContent = followedCount;
       document.getElementById('tabPoolCount').textContent = eligibleParticipants.length;
       const stagePoolStatusEl = document.getElementById('stagePoolStatus');
       if (stagePoolStatusEl) {
@@ -1280,10 +1330,17 @@
       container.innerHTML = eligibleParticipants
         .map(
           (p, idx) => `
-          <div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-[#005CAF]/35 transition-colors text-xs sm:text-sm">
+          <div class="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-[#005CAF]/60 text-xs sm:text-sm">
             <div class="flex items-center gap-2 min-w-0">
               <span class="font-pixel text-[#9EE8E5] w-6 text-right">${String(idx + 1).padStart(2, '0')}.</span>
               <span class="font-bold text-white truncate">${p.handle}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                p.follow
+                  ? 'bg-[#00AA90]/35 text-[#72F2DF] border border-[#72F2DF]/60'
+                  : 'bg-[#003366]/80 text-[#9EE8E5]/70 border border-[#38D9C6]/25'
+              }">
+                ${p.follow ? '👥 已追隨' : '未追隨'}
+              </span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="px-1.5 py-0.5 rounded text-[11px] ${p.like ? 'bg-[#FF9ECD]/25 text-[#FF9ECD] border border-[#FF9ECD]/60' : 'opacity-25'}">❤️</span>
@@ -1339,11 +1396,44 @@
       document.getElementById('likesInput').value = `@momo_art22\n@sora_blue99\n@kurumi_chan\n@poolcore_kid\n@yume_pastel\n@haru_sketch\n@neko_tea07\n@star_puding\n@kawa_illust\n@aoi_dreamer\n@choco_mint88\n@zichi_27`;
       document.getElementById('retweetsInput').value = `@momo_art22\n@kurumi_chan\n@poolcore_kid\n@haru_sketch\n@neko_tea07\n@aoi_dreamer\n@melody_pop\n@zichi_27`;
       document.getElementById('repliesInput').value = `之七老師畫風超可愛！已轉推按愛心！ @momo_art22\n抽抽抽！好喜歡泳池球池配色！ @poolcore_kid\n來參加志強抽獎囉～ @haru_sketch\n希望抽中正比頭像！ @star_puding\n路過支持！ @choco_mint88`;
+      document.getElementById('followersInput').value = `@momo_art22\n@kurumi_chan\n@poolcore_kid\n@yume_pastel\n@haru_sketch\n@neko_tea07\n@aoi_dreamer\n@melody_pop`;
       parseAllInputs();
       showToast('已載入之七的抽獎示範名單！', '🎉');
     }
 
-    // ==================== DRAW MODE SWITCHING (FIXED) ====================
+    // ==================== CUSTOM PRIZE SLOTS ====================
+    function initCustomPrizeSlots() {
+      customPrizeSlots.forEach((val, idx) => {
+        const input = document.getElementById(`customSlotInput${idx}`);
+        if (input) input.value = val;
+      });
+      const mainInput = document.getElementById('prizeNameInput');
+      if (mainInput && !mainInput.value.trim()) {
+        mainInput.value = customPrizeSlots[0];
+      }
+    }
+
+    function toggleCustomPrizeEditor() {
+      const editor = document.getElementById('customPrizeEditor');
+      if (!editor) return;
+      editor.classList.toggle('hidden');
+      playTone(600, 'sine', 0.06);
+    }
+
+    function syncCustomSlot(index) {
+      const input = document.getElementById(`customSlotInput${index}`);
+      if (!input) return;
+      customPrizeSlots[index] = input.value;
+    }
+
+    function applyCustomSlot(index) {
+      const val = (customPrizeSlots[index] || '').trim() || `自製獎品 #${index + 1}`;
+      document.getElementById('prizeNameInput').value = val;
+      playTone(640, 'sine', 0.07);
+      showToast(`已套用自製獎品：${val}`, '🎁');
+    }
+
+    // ==================== DRAW MODE SWITCHING ====================
     function switchDrawMode(mode) {
       if (isDrawing) {
         showToast('抽獎動畫進行中，請稍候再切換模式！', '⏳');
@@ -1369,16 +1459,16 @@
 
       const labels = {
         wheel: 'STAGE · WHEEL-01',
-        omikuji: 'STAGE · COOKIE-02',
+        omikuji: 'STAGE · OMIKUJI-02',
         kuji: 'STAGE · ICHIBAN-03',
         gacha: 'STAGE · GACHAPON-04',
       };
       document.getElementById('stageCodeLabel').textContent = labels[mode];
 
       if (mode === 'omikuji') {
-        const cookieBox = document.getElementById('fortuneCookieBox');
+        const tubeBox = document.getElementById('fortuneCookieBox');
         const slipCard = document.getElementById('omikujiResultStick');
-        if (cookieBox) cookieBox.classList.remove('cookie-cracked', 'cookie-wobble');
+        if (tubeBox) tubeBox.classList.remove('cookie-cracked', 'cookie-wobble');
         if (slipCard) slipCard.classList.add('hidden');
       }
       if (mode === 'kuji') {
@@ -1394,11 +1484,6 @@
       }
     }
 
-    function setQuickPrize(name) {
-      document.getElementById('prizeNameInput').value = name;
-      playTone(620, 'sine', 0.06);
-    }
-
     // ==================== MODE 1: LUCKY WHEEL (3-COLOR PALETTE) ====================
     function drawWheel() {
       const canvas = document.getElementById('wheelCanvas');
@@ -1410,6 +1495,8 @@
 
       canvas.width = size * dpr;
       canvas.height = size * dpr;
+
+      ctx.save();
       ctx.scale(dpr, dpr);
 
       const cx = size / 2;
@@ -1445,7 +1532,6 @@
         ctx.arc(0, 0, radius, startAngle, endAngle);
         ctx.closePath();
 
-        // Pick from 3 colors, avoiding same color on last slice touching first slice
         let colorIdx = i % WHEEL_3_COLORS.length;
         if (i === items.length - 1 && items.length % WHEEL_3_COLORS.length === 1 && items.length > 1) {
           colorIdx = 1;
@@ -1469,6 +1555,7 @@
         ctx.restore();
       });
 
+      ctx.restore();
       ctx.restore();
     }
 
@@ -1499,6 +1586,7 @@
       const duration = 3800;
       const startTime = performance.now();
       let lastTickSlice = -1;
+      const pointerEl = document.getElementById('wheelPointer');
 
       function animateSpin(now) {
         const elapsed = now - startTime;
@@ -1511,11 +1599,11 @@
         if (currentSlice !== lastTickSlice) {
           lastTickSlice = currentSlice;
           playTone(780, 'triangle', 0.03, 0.08);
-          const pointer = document.getElementById('wheelPointer');
-          if (pointer) {
-            pointer.classList.remove('pointer-tick');
-            void pointer.offsetWidth;
-            pointer.classList.add('pointer-tick');
+          if (pointerEl) {
+            pointerEl.style.transform = 'translateX(-50%) rotate(-18deg)';
+            setTimeout(() => {
+              if (pointerEl) pointerEl.style.transform = 'translateX(-50%) rotate(0deg)';
+            }, 45);
           }
         }
 
@@ -1523,6 +1611,7 @@
           requestAnimationFrame(animateSpin);
         } else {
           isDrawing = false;
+          if (pointerEl) pointerEl.style.transform = 'translateX(-50%) rotate(0deg)';
           finalizeWinners(winners, '🎡 幸運大轉盤');
         }
       }
@@ -1539,13 +1628,12 @@
       }
 
       isDrawing = true;
-      const cookieBox = document.getElementById('fortuneCookieBox');
+      const tubeBox = document.getElementById('fortuneCookieBox');
       const slipCard = document.getElementById('omikujiResultStick');
       slipCard.classList.add('hidden');
       slipCard.classList.remove('fortune-slip-emerge');
-      cookieBox.classList.remove('cookie-cracked', 'cookie-wobble');
-      void cookieBox.offsetWidth;
-      cookieBox.classList.add('cookie-wobble');
+      tubeBox.classList.remove('cookie-cracked');
+      tubeBox.classList.add('cookie-wobble');
 
       let shakeStep = 0;
       const shakeTimer = setInterval(() => {
@@ -1555,12 +1643,11 @@
 
       setTimeout(() => {
         clearInterval(shakeTimer);
-        cookieBox.classList.remove('cookie-wobble');
-        cookieBox.classList.add('cookie-cracked');
+        tubeBox.classList.remove('cookie-wobble');
+        tubeBox.classList.add('cookie-cracked');
 
-        // Bamboo stick pop-up chime
-        playTone(680, 'triangle', 0.07, 0.12);
-        setTimeout(() => playTone(960, 'sine', 0.11, 0.13), 75);
+        playTone(680, 'triangle', 0.08, 0.13);
+        setTimeout(() => playTone(980, 'sine', 0.12, 0.14), 70);
 
         const drawCount = parseInt(document.getElementById('drawCountSelect').value, 10);
         const winners = drawWeightedWinners(drawCount);
@@ -1568,11 +1655,13 @@
         document.getElementById('omikujiStickNo').textContent = String(Math.floor(Math.random() * 99) + 1).padStart(2, '0');
         document.getElementById('omikujiStickWinner').textContent = winners.map(w => w.handle).join('、');
         slipCard.classList.remove('hidden');
+        void slipCard.offsetWidth;
+        slipCard.classList.add('fortune-slip-emerge');
 
         setTimeout(() => {
           isDrawing = false;
           finalizeWinners(winners, '🎋 幸運籤筒');
-        }, 700);
+        }, 720);
       }, 1150);
     }
 
@@ -1587,47 +1676,52 @@
       let html = '';
       for (let i = 0; i < count; i++) {
         const rankLabel = ranks[i % ranks.length];
+        const noLabel = String(i + 1).padStart(2, '0');
 
         html += `
-          <div id="kuji-ticket-${i}" onclick="tearKujiTicket(${i})" class="kuji-ticket relative h-24 select-none rounded overflow-hidden border border-[#38D9C6]/40">
+          <div id="kuji-ticket-${i}" onclick="tearKujiTicket(${i})" class="kuji-ticket relative h-24 select-none rounded-lg overflow-hidden border border-[#38D9C6]/50 shadow-md">
             <!-- Always-Readable Prize & Winner Card Underneath -->
             <div class="kuji-winner-reveal w-full h-full bg-[#F8FAFC] text-[#132A46] flex items-stretch">
-              <div class="w-16 bg-[#005CAF] text-white flex flex-col items-center justify-center p-1.5 shrink-0 border-r border-dashed border-white/70">
+              <div class="w-16 bg-[#005CAF] text-white flex flex-col items-center justify-center p-1.5 shrink-0 border-r-2 border-dashed border-[#FB9966]">
                 <span class="font-pixel text-[10px] text-[#9EE8E5]">RANK</span>
-                <span class="font-black text-sm leading-tight mt-0.5">${rankLabel}</span>
+                <span class="font-black text-base leading-tight">${rankLabel}</span>
               </div>
               <div class="flex-1 px-3.5 py-2 flex flex-col justify-center bg-gradient-to-r from-[#FFFFFF] to-[#E0F7FA] min-w-0">
                 <span class="font-pixel text-[10px] text-[#00AA90] font-bold">★ 中獎帳號 ★</span>
-                <div id="kuji-winner-${i}" class="font-black text-sm sm:text-base text-[#005CAF] truncate mt-0.5">
+                <div id="kuji-winner-${i}" class="font-black text-sm sm:text-base text-[#005CAF] truncate">
                   ???
                 </div>
               </div>
             </div>
 
-            <!-- Ichiban Kuji Outer Sleeve Matching Reference Image -->
-            <div class="kuji-outer-sleeve absolute inset-0 z-10 bg-[#FB9966] border-2 border-[#FAF6EE] rounded flex items-stretch overflow-hidden shadow-md">
-              <!-- Left Pull-Tab Strip: PULL + 撕開這裡 + Coral Triangle -->
-              <div class="w-14 bg-[#FAF6EE] text-[#005CAF] flex flex-col items-center justify-between py-2 px-1 shrink-0 border-r-[3px] border-dashed border-[#00AA90]">
-                <span class="font-pixel text-[9px] font-black tracking-wider text-[#005CAF] leading-none">PULL</span>
-                <div class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-black text-[#132A46] leading-none">
+            <!-- Outer Tear Ticket Sleeve (Cream PULL Tab + Turquoise Perforation + Coral Card) -->
+            <div class="kuji-outer-sleeve absolute inset-0 z-10 flex items-stretch bg-[#FB9966] border-2 border-[#FAF6EE] rounded-lg overflow-hidden">
+              <!-- Left Cream PULL Strip -->
+              <div class="w-12 sm:w-14 bg-[#FAF6EE] text-[#005CAF] flex flex-col items-center justify-between py-2 px-1 shrink-0">
+                <span class="font-pixel text-[10px] font-black tracking-wider text-[#005CAF] leading-none">PULL</span>
+                <div class="flex flex-col items-center text-[11px] font-black leading-[1.15] text-[#132A46]">
                   <span>撕</span>
                   <span>開</span>
                   <span>這</span>
                   <span>裡</span>
                 </div>
-                <span class="text-[10px] text-[#FB9966] leading-none">▶</span>
+                <span class="text-[#FB9966] text-xs leading-none">▶</span>
               </div>
 
-              <!-- Right Coral Main Flap with Inner Dashed Border -->
-              <div class="flex-1 relative p-2 flex items-center min-w-0 bg-gradient-to-r from-[#FBA172] to-[#F78E5A]">
-                <div class="w-full h-full border border-dashed border-[#FAF6EE]/85 rounded-xs px-3 py-1.5 flex flex-col justify-center min-w-0">
-                  <div class="inline-flex items-center self-start bg-[#FAF6EE]/90 text-[#005CAF] font-pixel font-bold text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-xs shadow-2xs">
-                    一番賞 · NO.${String(i + 1).padStart(2, '0')}
+              <!-- Perforated Turquoise Tear Line -->
+              <div class="w-0 border-l-[3px] border-dashed border-[#00AA90] my-1.5 shrink-0"></div>
+
+              <!-- Right Coral Main Card Body -->
+              <div class="flex-1 bg-gradient-to-br from-[#FFAE82] via-[#FB9966] to-[#F3844E] p-2.5 flex items-center justify-between min-w-0">
+                <div class="w-full h-full border border-dashed border-[#FAF6EE]/85 rounded px-3 flex flex-col justify-center gap-1 min-w-0">
+                  <div class="inline-flex items-center gap-1.5 bg-[#FAF6EE]/90 text-[#005CAF] px-2 py-0.5 rounded w-fit shadow-2xs">
+                    <span class="font-pixel text-[10px] sm:text-[11px] font-black">一番賞 · NO.${noLabel}</span>
                   </div>
-                  <div class="mt-1.5 font-black text-xs sm:text-sm text-[#132A46] truncate">
+                  <div class="font-black text-xs sm:text-sm text-[#132A46] truncate">
                     點擊撕開抽獎
                   </div>
                 </div>
+                <span class="text-[#005CAF] font-black text-xs ml-1.5 shrink-0">◀</span>
               </div>
             </div>
           </div>
@@ -1652,26 +1746,27 @@
       const winnerHandles = winners.map(w => w.handle).join('、');
 
       const winnerEl = document.getElementById(`kuji-winner-${index}`);
-      if (winnerEl) {
-        winnerEl.textContent = winnerHandles;
-      }
+      if (winnerEl) winnerEl.textContent = winnerHandles;
+
       const banner = document.getElementById('kujiLatestBanner');
       const bannerText = document.getElementById('kujiLatestWinnerText');
       if (banner && bannerText) {
         bannerText.textContent = winnerHandles;
         banner.classList.remove('hidden');
       }
-
-      // 先播放外層封套向右滑開淡出的撕開動畫
       card.classList.add('torn');
+
       playTone(420, 'sawtooth', 0.08, 0.1);
       setTimeout(() => playTone(620, 'sawtooth', 0.1, 0.1), 90);
 
-      // 封套滑開後彈出中獎通知與彩帶
       setTimeout(() => {
         isDrawing = false;
         finalizeWinners(winners, '🎫 一番賞撕撕樂');
-      }, 620);
+        setTimeout(() => {
+          card.classList.remove('torn');
+          if (winnerEl) winnerEl.textContent = '???';
+        }, 250);
+      }, 680);
     }
 
     function pickRandomKujiTicket() {
@@ -1692,22 +1787,22 @@
       if (!container) return;
 
       const positions = [
-        { left: '10%', bottom: '18px', color: '#FB9966' },
-        { left: '28%', bottom: '14px', color: '#00AA90' },
-        { left: '48%', bottom: '18px', color: '#005CAF' },
-        { left: '68%', bottom: '15px', color: '#FFE66D' },
-        { left: '18%', bottom: '48px', color: '#00AA90' },
-        { left: '40%', bottom: '50px', color: '#FB9966' },
-        { left: '60%', bottom: '46px', color: '#38D9C6' },
+        { left: '11%', bottom: '14px', color: '#E07A5F' },
+        { left: '31%', bottom: '12px', color: '#00AA90' },
+        { left: '51%', bottom: '15px', color: '#2F6FB0' },
+        { left: '71%', bottom: '13px', color: '#EAB308' },
+        { left: '21%', bottom: '50px', color: '#009E88' },
+        { left: '42%', bottom: '52px', color: '#F08A5D' },
+        { left: '62%', bottom: '48px', color: '#28B8A9' },
       ];
 
       container.innerHTML = positions
         .map(
           (pos, idx) => `
-          <div class="gacha-capsule absolute w-10 h-10 rounded-full border-2 border-white/95 overflow-hidden shadow-md"
+          <div class="gacha-capsule absolute w-11 h-11 rounded-full border-[2.5px] border-white/90 overflow-hidden shadow-[0_4px_8px_rgba(0,0,0,0.28)]"
                style="left:${pos.left};bottom:${pos.bottom};animation-delay:${idx * 0.05}s;">
             <div class="h-1/2 border-b border-white/75" style="background:${pos.color};"></div>
-            <div class="h-1/2 bg-white/95"></div>
+            <div class="h-1/2 bg-[#F8FAFC]"></div>
           </div>`
         )
         .join('');
@@ -1721,22 +1816,14 @@
       }
 
       isDrawing = true;
-      const machineFrame = document.getElementById('gachaMachineFrame');
+      const machineEl = document.getElementById('gachaMachineFrame');
       const balls = document.querySelectorAll('.gacha-capsule');
       const dropped = document.getElementById('droppedCapsule');
 
       dropped.classList.add('hidden');
       dropped.classList.remove('capsule-dropped');
-      balls.forEach(b => {
-        b.classList.remove('churning-ball');
-        void b.offsetWidth;
-        b.classList.add('churning-ball');
-      });
-      if (machineFrame) {
-        machineFrame.classList.remove('gacha-shaking');
-        void machineFrame.offsetWidth;
-        machineFrame.classList.add('gacha-shaking');
-      }
+      if (machineEl) machineEl.classList.add('cookie-wobble');
+      balls.forEach(b => b.classList.add('churning-ball'));
 
       let clicks = 0;
       const crankTimer = setInterval(() => {
@@ -1746,15 +1833,15 @@
 
       setTimeout(() => {
         clearInterval(crankTimer);
+        if (machineEl) machineEl.classList.remove('cookie-wobble');
         balls.forEach(b => b.classList.remove('churning-ball'));
-        if (machineFrame) machineFrame.classList.remove('gacha-shaking');
 
         const drawCount = parseInt(document.getElementById('drawCountSelect').value, 10);
         const winners = drawWeightedWinners(drawCount);
 
         const capColor = WHEEL_3_COLORS[Math.floor(Math.random() * WHEEL_3_COLORS.length)];
         document.getElementById('droppedCapTop').style.background = capColor;
-        dropped.classList.remove('hidden', 'capsule-dropped');
+        dropped.classList.remove('hidden');
         void dropped.offsetWidth;
         dropped.classList.add('capsule-dropped');
         playTone(880, 'sine', 0.15, 0.15);
@@ -1781,6 +1868,7 @@
           like: w.like,
           rt: w.rt,
           reply: w.reply,
+          follow: w.follow,
           time: nowStr,
         });
       });
@@ -1798,7 +1886,7 @@
           <div class="cobalt-card px-4 py-2.5 flex items-center justify-between">
             <span class="font-black text-base sm:text-lg text-[#FFE66D]">${w.handle}</span>
             <span class="text-xs font-bold bg-[#003366] px-2 py-0.5 rounded">
-              ${w.like ? '❤️' : ''}${w.rt ? '🔁' : ''}${w.reply ? '💬' : ''}
+              ${w.like ? '❤️' : ''}${w.rt ? '🔁' : ''}${w.reply ? '💬' : ''}${w.follow ? '👥' : ''}
             </span>
           </div>`
         )
@@ -1809,10 +1897,6 @@
 
     function closeWinnerModal() {
       document.getElementById('winnerModal').classList.add('hidden');
-      // 關閉中獎通知後，將已撕開的一番賞籤紙復原為可再次抽獎的完整狀態
-      document.querySelectorAll('.kuji-ticket.torn').forEach(ticket => {
-        ticket.classList.remove('torn');
-      });
     }
 
     function renderWinnerHistory() {
@@ -1897,9 +1981,9 @@
         showToast('目前沒有可匯出的名單！', '⚠️');
         return;
       }
-      const header = '帳號,按愛心,轉推,留言,籤數\n';
+      const header = '帳號,按愛心,轉推,留言,追隨發文者,籤數\n';
       const rows = eligibleParticipants
-        .map(p => `${p.handle},${p.like ? '是' : '否'},${p.rt ? '是' : '否'},${p.reply ? '是' : '否'},${p.tickets}`)
+        .map(p => `${p.handle},${p.like ? '是' : '否'},${p.rt ? '是' : '否'},${p.reply ? '是' : '否'},${p.follow ? '是' : '否'},${p.tickets}`)
         .join('\n');
       const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -1988,6 +2072,7 @@
     });
 
     window.onload = function () {
+      initCustomPrizeSlots();
       updateAnnouncementText();
       loadDemoData();
       generateKujiBoard();
