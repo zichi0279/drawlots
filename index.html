@@ -961,7 +961,7 @@
   const collected = new Map();
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  function findScrollableDialogBox() {
+  function findScrollableBox() {
     const dialogs = Array.from(document.querySelectorAll('[role="dialog"]'));
     for (const dlg of dialogs) {
       const divs = [dlg, ...Array.from(dlg.querySelectorAll('div'))];
@@ -975,42 +975,6 @@
     return null;
   }
 
-  // 強化版 @帳號 擷取：支援 /username、/username/status/... 連結與行內 @handle 文字
-  function extractHandleFromContainer(el) {
-    const userNameBox = el.querySelector('[data-testid="User-Name"], [data-testid="UserName"]') || el;
-
-    // 1. 從使用者名稱區塊或文章內的個人連結（含 /username 與 /username/status/...）提取第一段路徑
-    const links = Array.from(userNameBox.querySelectorAll('a[href^="/"]'));
-    for (const a of links) {
-      const href = (a.getAttribute('href') || '').split('?')[0];
-      const m = href.match(/^\\/([A-Za-z0-9_]{1,30})(?:\\/|$)/);
-      if (m && !reservedPaths.has(m[1].toLowerCase())) {
-        return '@' + m[1];
-      }
-    }
-
-    // 2. 從文字節點比對 @username（支援前後有空白或點號分隔）
-    const spans = Array.from(userNameBox.querySelectorAll('span, div'));
-    for (const s of spans) {
-      const txt = (s.textContent || '').trim();
-      const m = txt.match(/(?:^|\\s)@([A-Za-z0-9_]{1,30})(?:$|\\s|·)/);
-      if (m && !reservedPaths.has(m[1].toLowerCase())) {
-        return '@' + m[1];
-      }
-    }
-
-    // 3. 退回整個區塊內的任一使用者連結（例如時間連結 /username/status/123）
-    const allLinks = Array.from(el.querySelectorAll('a[href^="/"]'));
-    for (const a of allLinks) {
-      const href = (a.getAttribute('href') || '').split('?')[0];
-      const m = href.match(/^\\/([A-Za-z0-9_]{1,30})(?:\\/|$)/);
-      if (m && !reservedPaths.has(m[1].toLowerCase())) {
-        return '@' + m[1];
-      }
-    }
-    return '';
-  }
-
   // 自動展開摺疊的「顯示回覆 / 顯示更多回覆」按鈕
   function expandHiddenReplies() {
     if (detectedMode !== 'replies') return;
@@ -1022,67 +986,62 @@
     });
   }
 
+  // 不依賴任何 data-testid 或 <a> 標籤：直接掃描主畫面中真實渲染的 @handle 文字節點
   function scanVisibleItems() {
-    if (detectedMode === 'replies') {
-      // 僅掃描主時間軸內的每個區塊（兼容無 <article> 標籤的新版 X DOM 結構）
-      const primaryCol = document.querySelector('[data-testid="primaryColumn"]') || document.querySelector('main') || document;
-      const cells = primaryCol.querySelectorAll('[data-testid="cellInnerDiv"], article[data-testid="tweet"], article[role="article"]');
+    const mainRoot = document.querySelector('[data-testid="primaryColumn"]') || document.querySelector('main') || document.body;
+    const sidebar = document.querySelector('[data-testid="sidebarColumn"]');
 
-      cells.forEach((cell) => {
-        // 必須包含時間元素 <time>，用來確認這是一則推文/回覆，而非標題或分隔欄
-        const timeEl = cell.querySelector('time');
-        if (!timeEl) return;
+    const walker = document.createTreeWalker(mainRoot, NodeFilter.SHOW_TEXT, null);
+    let textNode;
 
-        // 判斷是否為原主推文（其時間連結直接指向目標推文 ID）
-        const timeLink = timeEl.closest('a');
-        const timeHref = timeLink ? (timeLink.getAttribute('href') || '') : '';
-        const isMainTweet = config.tweetId !== 'YOUR_TWEET_ID' && timeHref.includes('/status/' + config.tweetId);
+    while ((textNode = walker.nextNode())) {
+      if (sidebar && sidebar.contains(textNode)) continue;
+      const rawText = (textNode.nodeValue || '').trim();
+      // 帳號標籤在 X 介面中是獨立的 "@username" 文字節點（可避免誤抓信箱 xxx@gmail.com 或內文句子）
+      const m = rawText.match(/^@([A-Za-z0-9_]{1,30})$/);
+      if (!m) continue;
 
-        const handle = extractHandleFromContainer(cell);
-        if (!handle) return;
-        const key = handle.toLowerCase();
-        if (isMainTweet || key === config.hostHandle) return;
-
-        // 取得顯示名稱（排除 @handle 本身與時間文字）
-        const nameCandidates = Array.from(cell.querySelectorAll('[data-testid="User-Name"] span, [data-testid="UserName"] span, a[role="link"] span'))
-          .map((s) => (s.textContent || '').trim())
-          .filter((t) => t && !t.startsWith('@') && t !== '·' && !/^\d+[秒分時天]$/.test(t));
-        const displayName = nameCandidates[0] || handle.slice(1);
-
-        // 取得回覆文字（優先找 tweetText，若無則抓 lang 屬性的文字區塊）
-        const textEl = cell.querySelector('[data-testid="tweetText"]') || cell.querySelector('div[lang]');
-        const prev = collected.get(key) || {
-          handle,
-          name: displayName,
-          replied: true,
-          reposted: false,
-          liked: false,
-          followed: false,
-          replyText: '',
-          timestamp: timeEl.getAttribute('datetime') || new Date().toISOString().replace('T', ' ').slice(0, 19)
-        };
-
-        prev.replied = true;
-        const txt = (textEl && textEl.textContent) ? textEl.textContent.trim() : '';
-        if (txt && !prev.replyText.includes(txt)) {
-          prev.replyText = prev.replyText ? (prev.replyText + ' / ' + txt) : txt;
-        }
-        collected.set(key, prev);
-      });
-      return;
-    }
-
-    // 轉發 / 愛心 / 追蹤者名單模式：優先在彈窗或主欄內掃描 UserCell
-    const scope = document.querySelector('[role="dialog"]') || document.querySelector('[data-testid="primaryColumn"]') || document;
-    scope.querySelectorAll('[data-testid="UserCell"], [data-testid="userCell"], [data-testid="cellInnerDiv"]').forEach((cell) => {
-      const handle = extractHandleFromContainer(cell);
-      if (!handle) return;
+      const handle = '@' + m[1];
       const key = handle.toLowerCase();
-      if (key === config.hostHandle) return;
+      if (reservedPaths.has(m[1].toLowerCase()) || key === config.hostHandle) continue;
 
-      const spans = Array.from(cell.querySelectorAll('span')).map((s) => s.textContent.trim()).filter(Boolean);
-      const displayName = spans.find((t) => !t.startsWith('@') && !/^(追蹤|跟隨中|跟隨你|Follow|Following|Follows you)$/i.test(t)) || handle.slice(1);
-      const followsYou = spans.some((t) => /跟隨你|Follows you/i.test(t));
+      // 往上尋找該使用者的整列卡片容器（高度介於 45px ~ 480px 之間）
+      let rowCard = textNode.parentElement;
+      for (let depth = 0; depth < 12 && rowCard && rowCard !== mainRoot; depth++) {
+        const rect = rowCard.getBoundingClientRect();
+        if (rect.height >= 48 && rect.height <= 520 && rect.width >= 260) {
+          // 確認此卡片只包含這一個獨立 @handle 標題（避免抓到整頁大容器）
+          const innerHandles = Array.from(rowCard.querySelectorAll('span, div, a'))
+            .filter((el) => el.childElementCount === 0 && /^@[A-Za-z0-9_]{1,30}$/.test((el.textContent || '').trim()));
+          if (innerHandles.length === 1) break;
+        }
+        rowCard = rowCard.parentElement;
+      }
+
+      if (!rowCard || rowCard === mainRoot) continue;
+
+      // 在回覆頁中，排除主推文自身（含目標推文 ID 時間連結）
+      if (detectedMode === 'replies' && config.tweetId !== 'YOUR_TWEET_ID') {
+        const links = Array.from(rowCard.querySelectorAll('a[href]'));
+        if (links.some((a) => (a.getAttribute('href') || '').includes('/status/' + config.tweetId))) {
+          continue;
+        }
+      }
+
+      // 收集該卡片內所有葉節點純文字
+      const leafTexts = Array.from(rowCard.querySelectorAll('span, div, time'))
+        .filter((el) => el.childElementCount === 0)
+        .map((el) => (el.textContent || '').trim())
+        .filter(Boolean);
+
+      const handleIdx = leafTexts.findIndex((t) => t.toLowerCase() === key);
+      const displayName = (handleIdx > 0 ? leafTexts[handleIdx - 1] : leafTexts.find((t) => !t.startsWith('@'))) || handle.slice(1);
+      const followsYou = leafTexts.some((t) => /^(跟隨你|Follows you)$/i.test(t));
+
+      // 取得留言或簡介內容（跳過名稱、@handle、按鈕文字與時間）
+      const skipRe = /^(跟隨|跟隨中|回跟|跟隨你|封鎖|已封鎖|Follow|Following|Follow back|Follows you|·|\d+[秒分時天]|[\d,.]+[萬KMB]?)$/i;
+      const bodyParts = leafTexts.filter((t, idx) => idx > handleIdx && !t.startsWith('@') && !skipRe.test(t));
+      const bodyText = bodyParts.join(' ').trim();
 
       const prev = collected.get(key) || {
         handle,
@@ -1095,19 +1054,25 @@
         timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19)
       };
 
+      if (detectedMode === 'replies') {
+        prev.replied = true;
+        if (bodyText && !prev.replyText.includes(bodyText)) {
+          prev.replyText = prev.replyText ? (prev.replyText + ' / ' + bodyText) : bodyText;
+        }
+      }
       if (detectedMode === 'reposts') prev.reposted = true;
       if (detectedMode === 'likes') prev.liked = true;
       if (detectedMode === 'followers' || followsYou) prev.followed = true;
+
       collected.set(key, prev);
-    });
+    }
   }
 
   console.log('🚀 開始擷取 X 互動名單，偵測模式：' + detectedMode + '（排除主辦：' + config.hostHandle + '）');
 
-  // 先捲回最頂端，避免頁面已捲到底部導致虛擬清單漏掉前面的回覆
-  const initialDialogBox = findScrollableDialogBox();
-  if (initialDialogBox) {
-    initialDialogBox.scrollTo(0, 0);
+  const initialBox = findScrollableBox();
+  if (initialBox) {
+    initialBox.scrollTo(0, 0);
   } else {
     window.scrollTo(0, 0);
   }
@@ -1126,7 +1091,7 @@
       lastCount = collected.size;
     }
 
-    const scrollBox = findScrollableDialogBox();
+    const scrollBox = findScrollableBox();
     if (scrollBox) {
       scrollBox.scrollBy(0, 520);
     } else {
