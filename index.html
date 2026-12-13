@@ -963,6 +963,18 @@
 
   function findScrollableDialogBox() {
     const dialogs = Array.from(document.querySelectorAll('[role="dialog"]'));
+    for (const dlg of dialogs) {
+      const divs = [dlg, ...Array.from(dlg.querySelectorAll('div'))];
+      for (const div of divs) {
+        const style = window.getComputedStyle(div);
+        if ((style.overflowY === 'auto' || style.overflowY === 'scroll') && div.scrollHeight > div.clientHeight + 20) {
+          return div;
+        }
+      }
+    }
+    return null;
+  }
+
   // 強化版 @帳號 擷取：支援 /username、/username/status/... 連結與行內 @handle 文字
   function extractHandleFromContainer(el) {
     const userNameBox = el.querySelector('[data-testid="User-Name"], [data-testid="UserName"]') || el;
