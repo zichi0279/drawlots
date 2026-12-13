@@ -285,10 +285,42 @@
             </label>
           </div>
 
+          <!-- 新增：免腳本網頁全選貼上／純帳號清單的來源類型指定 -->
+          <div class="rounded-xl bg-obsidian/90 border border-indigo-500/30 p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-indigo-300">✨ 免腳本直接貼上來源標記（Ctrl+A 全選網頁貼上時必選）</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-xs">
+              <label class="flex items-center gap-1.5 rounded-lg bg-surface border border-slate-700/80 px-2.5 py-1.5 cursor-pointer">
+                <input type="radio" name="pasteSourceType" value="auto" checked class="accent-sky-400" />
+                <span class="text-slate-200">自動判斷</span>
+              </label>
+              <label class="flex items-center gap-1.5 rounded-lg bg-surface border border-slate-700/80 px-2.5 py-1.5 cursor-pointer">
+                <input type="radio" name="pasteSourceType" value="replies" class="accent-sky-400" />
+                <span class="text-sky-300 font-semibold">回覆頁</span>
+              </label>
+              <label class="flex items-center gap-1.5 rounded-lg bg-surface border border-slate-700/80 px-2.5 py-1.5 cursor-pointer">
+                <input type="radio" name="pasteSourceType" value="reposts" class="accent-emerald-400" />
+                <span class="text-emerald-300 font-semibold">轉發頁</span>
+              </label>
+              <label class="flex items-center gap-1.5 rounded-lg bg-surface border border-slate-700/80 px-2.5 py-1.5 cursor-pointer">
+                <input type="radio" name="pasteSourceType" value="likes" class="accent-rose-400" />
+                <span class="text-rose-300 font-semibold">愛心頁</span>
+              </label>
+              <label class="flex items-center gap-1.5 rounded-lg bg-surface border border-slate-700/80 px-2.5 py-1.5 cursor-pointer">
+                <input type="radio" name="pasteSourceType" value="followers" class="accent-violet-400" />
+                <span class="text-violet-300 font-semibold">追蹤者頁</span>
+              </label>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              💡 最簡單免腳本用法：直接在 X 的「推文回覆頁 / 轉發頁 / 愛心頁」按 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 font-mono">Ctrl+A</kbd> 全選再 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 font-mono">Ctrl+C</kbd> 複製，選好上方對應分頁類型後貼入下方即可自動濾除側邊欄並合併！
+            </p>
+          </div>
+
           <textarea
             id="rawInputTextarea"
             rows="6"
-            placeholder="在此貼上 Console 腳本輸出的 JSON、CSV 內容，或直接從 X 網頁複製貼上的名單／留言..."
+            placeholder="在此貼上：(1) 在 X 網頁按 Ctrl+A 全選複製的整頁內容，或 (2) Network 攔截器匯出的 JSON / CSV / 純 @帳號清單..."
             class="w-full rounded-xl bg-obsidian border border-slate-700/90 focus:border-sky-400 focus:outline-none p-3 text-xs text-slate-100 font-mono leading-relaxed"
           ></textarea>
 
@@ -415,11 +447,11 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-bold text-white flex items-center gap-2">
-                <span>💻</span>
-                <span>Console 擷取腳本產生器</span>
+                <span>📡</span>
+                <span>進階方案：X 背景 API 封包攔截器（不依賴畫面 DOM）</span>
               </h2>
               <p class="text-[11px] text-slate-400 mt-0.5">
-                在推文頁面開啟開發者主控台（F12 → Console）貼上執行，可自動捲動擷取畫面中的帳號與留言。
+                先在推文頁面 Console 貼上啟動監聽，再隨意滑動回覆或點開「轉發 / 喜歡」，腳本會直接從 X 伺服器回傳的原始資料擷取帳號與「是否追蹤你」，完成後在 Console 輸入 <code class="text-sky-300">exportXGiveaway()</code> 即可匯出！
               </p>
             </div>
             <button
@@ -427,7 +459,7 @@
               id="btnCopyConsoleScript"
               class="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 shrink-0 transition cursor-pointer"
             >
-              複製腳本
+              複製攔截器
             </button>
           </div>
 
@@ -927,8 +959,8 @@
     }
 
     /**
-     * 更新綁定推文 ID 與主辦帳號的 Console 擷取腳本
-     * 同時支援推文回覆（article[data-testid="tweet"]）與轉發/愛心/追蹤者列表（[data-testid="UserCell"]）
+     * 更新綁定推文 ID 與主辦帳號的 API 封包攔截器腳本
+     * 直接攔截 X 網頁的 fetch / XHR GraphQL 原始回應，完全不依賴 DOM 標籤與虛擬捲動
      */
     function updateConsoleScript() {
       const hostNorm = normalizeHandle(els.hostHandleInput.value);
@@ -936,199 +968,143 @@
       const targetTweetId = String(els.scriptTweetIdInput.value || '').replace(/[^0-9]/g, '') || 'YOUR_TWEET_ID';
       const mode = els.scriptModeSelect.value || 'auto';
 
-      const scriptText = `(async function extractXGiveaway() {
-  const config = {
-    hostHandle: "${targetHost}".toLowerCase(),
-    tweetId: "${targetTweetId}",
-    mode: "${mode}",
-    maxScrolls: 22,
-    scrollDelayMs: 950
+      const scriptText = `(function installXApiInterceptor() {
+  const hostHandle = "${targetHost}".toLowerCase();
+  const targetTweetId = "${targetTweetId}";
+  const forcedMode = "${mode}";
+  const store = window.__X_API_STORE__ || new Map();
+  window.__X_API_STORE__ = store;
+
+  function inferModeFromUrl(url) {
+    if (forcedMode !== 'auto') return forcedMode;
+    const u = String(url || '').toLowerCase();
+    if (u.includes('retweeters')) return 'reposts';
+    if (u.includes('favoriters') || u.includes('likers')) return 'likes';
+    if (u.includes('followers')) return 'followers';
+    if (u.includes('tweetdetail') || u.includes('conversation')) return 'replies';
+    return 'auto';
+  }
+
+  // 遞迴走訪 X GraphQL 原始 JSON 節點提取使用者與推文互動
+  function walkGraphQL(node, sourceMode, currentTweetText) {
+    if (!node || typeof node !== 'object') return;
+
+    // 偵測推文節點以取得回覆內容
+    let tweetText = currentTweetText || '';
+    if (node.legacy && typeof node.legacy.full_text === 'string') {
+      const tid = String(node.rest_id || node.legacy.id_str || '');
+      if (tid === targetTweetId) return; // 略過主辦主推文本身
+      tweetText = node.legacy.full_text;
+    }
+
+    // 偵測使用者核心資料（兼容 legacy 與新版 core 結構）
+    const legacy = node.legacy && typeof node.legacy.screen_name === 'string' ? node.legacy : null;
+    const core = node.core && typeof node.core.screen_name === 'string' ? node.core : null;
+    const screenName = (legacy && legacy.screen_name) || (core && core.screen_name);
+
+    if (screenName) {
+      const handle = '@' + screenName;
+      const key = handle.toLowerCase();
+      if (key !== hostHandle) {
+        const displayName = (legacy && legacy.name) || (core && core.name) || screenName;
+        const followedBy = Boolean((legacy && legacy.followed_by) || (node.relationship_perspectives && node.relationship_perspectives.followed_by));
+        const prev = store.get(key) || {
+          handle,
+          name: displayName,
+          replied: false,
+          reposted: false,
+          liked: false,
+          followed: false,
+          replyText: '',
+          timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19)
+        };
+
+        if (sourceMode === 'replies' || tweetText) {
+          prev.replied = true;
+          if (tweetText && !prev.replyText.includes(tweetText)) {
+            prev.replyText = prev.replyText ? (prev.replyText + ' / ' + tweetText) : tweetText;
+          }
+        }
+        if (sourceMode === 'reposts') prev.reposted = true;
+        if (sourceMode === 'likes') prev.liked = true;
+        if (sourceMode === 'followers' || followedBy) prev.followed = true;
+
+        store.set(key, prev);
+      }
+    }
+
+    if (Array.isArray(node)) {
+      for (const item of node) walkGraphQL(item, sourceMode, tweetText);
+    } else {
+      for (const k of Object.keys(node)) {
+        if (k === 'card' || k === 'media') continue;
+        walkGraphQL(node[k], sourceMode, tweetText);
+      }
+    }
+  }
+
+  function processPayload(url, text) {
+    if (!text || text[0] !== '{') return;
+    const u = String(url || '').toLowerCase();
+    if (!/graphql|tweetdetail|retweeters|favoriters|followers|timeline/.test(u)) return;
+    try {
+      const json = JSON.parse(text);
+      const before = store.size;
+      walkGraphQL(json, inferModeFromUrl(u), '');
+      if (store.size > before) {
+        console.log('📥 [X API 攔截] 累計已捕獲 ' + store.size + ' 位不重複帳號（輸入 exportXGiveaway() 即可匯出）');
+      }
+    } catch (_) {}
+  }
+
+  if (!window.__X_INTERCEPTOR_INSTALLED__) {
+    window.__X_INTERCEPTOR_INSTALLED__ = true;
+
+    const origFetch = window.fetch;
+    window.fetch = async function(...args) {
+      const res = await origFetch.apply(this, args);
+      try {
+        const reqUrl = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+        res.clone().text().then((t) => processPayload(reqUrl, t)).catch(() => {});
+      } catch (_) {}
+      return res;
+    };
+
+    const origOpen = XMLHttpRequest.prototype.open;
+    const origSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function(method, url, ...rest) {
+      this.__xReqUrl = url;
+      return origOpen.apply(this, [method, url, ...rest]);
+    };
+    XMLHttpRequest.prototype.send = function(...args) {
+      this.addEventListener('load', function() {
+        try {
+          if (typeof this.responseText === 'string') {
+            processPayload(this.__xReqUrl, this.responseText);
+          }
+        } catch (_) {}
+      });
+      return origSend.apply(this, args);
+    };
+  }
+
+  window.exportXGiveaway = function() {
+    const result = Array.from(store.values());
+    const jsonStr = JSON.stringify(result, null, 2);
+    console.log('✅ 共匯出 ' + result.length + ' 筆帳號資料：');
+    console.log(jsonStr);
+    try { if (typeof copy === 'function') copy(jsonStr); } catch (_) {}
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'x_api_giveaway_' + targetTweetId + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return result;
   };
 
-  const path = location.pathname.toLowerCase();
-  const detectedMode = config.mode !== 'auto'
-    ? config.mode
-    : path.includes('/retweets') ? 'reposts'
-    : path.includes('/likes') ? 'likes'
-    : path.includes('/followers') || path.includes('/verified_followers') ? 'followers'
-    : 'replies';
-
-  const reservedPaths = new Set([
-    'home', 'explore', 'notifications', 'messages', 'settings', 'i',
-    'search', 'compose', 'lists', 'bookmarks', 'communities', 'premium', 'tos', 'privacy'
-  ]);
-
-  const collected = new Map();
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-  function findScrollableBox() {
-    const dialogs = Array.from(document.querySelectorAll('[role="dialog"]'));
-    for (const dlg of dialogs) {
-      const divs = [dlg, ...Array.from(dlg.querySelectorAll('div'))];
-      for (const div of divs) {
-        const style = window.getComputedStyle(div);
-        if ((style.overflowY === 'auto' || style.overflowY === 'scroll') && div.scrollHeight > div.clientHeight + 20) {
-          return div;
-        }
-      }
-    }
-    return null;
-  }
-
-  // 自動展開摺疊的「顯示回覆 / 顯示更多回覆」按鈕
-  function expandHiddenReplies() {
-    if (detectedMode !== 'replies') return;
-    document.querySelectorAll('button, [role="button"]').forEach((btn) => {
-      const t = (btn.textContent || '').trim();
-      if (/^(顯示回覆|顯示更多回覆|顯示可能含有冒犯性內容的回覆|Show replies|Show more replies)$/i.test(t)) {
-        try { btn.click(); } catch (_) {}
-      }
-    });
-  }
-
-  // 直接讀取主欄真實渲染的 innerText 逐行掃描（支援 @handle 獨立成行或與時間同行）
-  function scanVisibleItems() {
-    const mainRoot = document.querySelector('[data-testid="primaryColumn"]') || document.querySelector('main') || document.body;
-    const sidebar = document.querySelector('[data-testid="sidebarColumn"]');
-
-    // 暫時隱藏右側欄「跟隨誰 / 相關人士」，確保 innerText 只包含主名單區域
-    const prevSidebarDisplay = sidebar ? sidebar.style.display : '';
-    if (sidebar) sidebar.style.display = 'none';
-    const visibleText = mainRoot.innerText || document.body.innerText || '';
-    if (sidebar) sidebar.style.display = prevSidebarDisplay;
-
-    const noiseRe = /^(正在載入|顯示更多|回覆|轉發|引用|喜歡的內容|喜歡|書籤|分享|追蹤|追蹤中|跟隨|跟隨中|正在跟隨|回跟|跟隨你|封鎖|已封鎖|關注|查看更多|翻譯貼文|顯示翻譯|貼文|貼文活動|see more|load more|replies|reposts|quotes|likes|follow|following|follow back|follows you|·|\\d+[秒分時天]|[\\d,.]+[萬KMB]?)$/i;
-    const handleLineRe = /^@([A-Za-z0-9_]{1,30})(?:\\s*[·•]\\s*.*)?$/;
-
-    const lines = visibleText
-      .split(/\\r?\\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-
-    for (let i = 0; i < lines.length; i++) {
-      const m = lines[i].match(handleLineRe);
-      if (!m) continue;
-
-      const handle = '@' + m[1];
-      const key = handle.toLowerCase();
-      if (reservedPaths.has(m[1].toLowerCase()) || key === config.hostHandle) continue;
-
-      // 往前一行取得顯示名稱
-      let displayName = handle.slice(1);
-      if (i > 0 && !handleLineRe.test(lines[i - 1]) && !noiseRe.test(lines[i - 1]) && lines[i - 1].length <= 45) {
-        displayName = lines[i - 1];
-      }
-
-      // 往後收集屬於該使用者的互動線索（跟隨你、留言/簡介），直到下一個 @handle 區塊
-      let followsYou = false;
-      const bodyParts = [];
-      let j = i + 1;
-      while (j < lines.length) {
-        const cur = lines[j];
-        if (handleLineRe.test(cur)) break;
-        // 若下一行緊接著 @handle，代表這一行是下一位使用者的顯示名稱，停止收集
-        if (j + 1 < lines.length && handleLineRe.test(lines[j + 1])) break;
-
-        if (/^(跟隨你|Follows you)$/i.test(cur)) {
-          followsYou = true;
-        } else if (!noiseRe.test(cur) && !/^回覆\\s*@/i.test(cur)) {
-          bodyParts.push(cur);
-        }
-        j++;
-      }
-
-      const bodyText = bodyParts.join(' ').trim();
-      const prev = collected.get(key) || {
-        handle,
-        name: displayName,
-        replied: false,
-        reposted: false,
-        liked: false,
-        followed: false,
-        replyText: '',
-        timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19)
-      };
-
-      if (detectedMode === 'replies') {
-        prev.replied = true;
-        if (bodyText && !prev.replyText.includes(bodyText)) {
-          prev.replyText = prev.replyText ? (prev.replyText + ' / ' + bodyText) : bodyText;
-        }
-      }
-      if (detectedMode === 'reposts') prev.reposted = true;
-      if (detectedMode === 'likes') prev.liked = true;
-      if (detectedMode === 'followers' || followsYou) prev.followed = true;
-
-      collected.set(key, prev);
-      i = j - 1;
-    }
-  }
-
-  console.log('🚀 開始擷取 X 互動名單，偵測模式：' + detectedMode + '（排除主辦：' + config.hostHandle + '）');
-
-  const initialBox = findScrollableBox();
-  if (initialBox) {
-    initialBox.scrollTo(0, 0);
-  } else {
-    window.scrollTo(0, 0);
-  }
-  await sleep(600);
-
-  let idleRounds = 0;
-  let lastCount = 0;
-  for (let i = 0; i < config.maxScrolls; i++) {
-    expandHiddenReplies();
-    scanVisibleItems();
-    if (collected.size === lastCount) {
-      idleRounds++;
-      if (idleRounds >= 4 && collected.size > 0) break;
-    } else {
-      idleRounds = 0;
-      lastCount = collected.size;
-    }
-
-    const scrollBox = findScrollableBox();
-    if (scrollBox) {
-      scrollBox.scrollBy(0, 520);
-    } else {
-      window.scrollBy(0, Math.max(420, window.innerHeight * 0.65));
-    }
-    await sleep(config.scrollDelayMs);
-  }
-  scanVisibleItems();
-
-  const result = Array.from(collected.values());
-  window.__X_GIVEAWAY_DATA__ = result;
-  const jsonStr = JSON.stringify(result, null, 2);
-
-  if (result.length === 0) {
-    console.warn('⚠️ 未偵測到任何參加者！請確認：(1) 頁面已往下捲動載入回覆或已點開轉發/愛心視窗 (2) 主辦帳號 ' + config.hostHandle + ' 是否設定正確。');
-  } else {
-    console.log('✅ 擷取完成！共 ' + result.length + ' 筆不重複帳號（模式：' + detectedMode + '）');
-    console.log(jsonStr);
-  }
-
-  try {
-    if (typeof copy === 'function' && result.length > 0) {
-      copy(jsonStr);
-      console.log('📋 已自動複製 JSON 至剪貼簿，可直接回到抽獎器貼上！');
-    }
-  } catch (e) {}
-
-  try {
-    if (result.length > 0) {
-      const blob = new Blob([jsonStr], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'x_' + detectedMode + '_' + config.tweetId + '.json';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      console.log('💾 已自動下載 JSON 檔案！');
-    }
-  } catch (e) {}
-
-  return result;
+  console.log('📡 X 背景 API 封包攔截器已啟動！請直接在網頁上往下滑動回覆，或點開「轉發 / 喜歡」分頁瀏覽，完成後輸入 exportXGiveaway() 並按 Enter 下載名單。');
 })();`;
 
       els.consoleScriptOutput.textContent = scriptText;
@@ -1167,15 +1143,26 @@
      * 2) 單行清單（如：Luna 陳 @luna_chen_tw 已轉發+愛心+追蹤 參加抽獎）
      */
     function parseSmartTextRecords(rawText) {
-      const lines = String(rawText || '')
+      const pasteSourceRadio = document.querySelector('input[name="pasteSourceType"]:checked');
+      const pasteSourceType = pasteSourceRadio ? pasteSourceRadio.value : 'auto';
+
+      // 若是從 X 網頁 Ctrl+A 全選複製貼上，自動截掉「有什麼新鮮事 / 跟隨誰 / 相關人士」之後的右側欄雜訊
+      let cleanedRawText = String(rawText || '');
+      const sidebarCutoffMatch = cleanedRawText.match(/\n(?:有什麼新鮮事|相關人士|跟隨誰|What’s happening|What's happening|Relevant people|Who to follow)\s*\n/i);
+      if (sidebarCutoffMatch && typeof sidebarCutoffMatch.index === 'number') {
+        cleanedRawText = cleanedRawText.slice(0, sidebarCutoffMatch.index);
+      }
+
+      const lines = cleanedRawText
         .split(/\r?\n/)
         .map((l) => l.trim())
         .filter(Boolean);
 
       const records = [];
       let cleanedNoise = 0;
-      const noisePatterns = /^(正在載入|顯示更多|回覆|轉發|引用|喜歡|書籤|分享|追蹤|追蹤中|跟隨中|跟隨你|關注|查看更多|翻譯貼文|顯示翻譯|see more|load more|replies|reposts|quotes|likes|follow|following|follows you|·|\d+[秒分時天]|[\d,.]+[萬KMB]?)$/i;
-      const reservedKeys = new Set(['home', 'explore', 'notifications', 'messages', 'settings', 'i', 'hashtag', 'search']);
+      const noisePatterns = /^(正在載入|顯示更多|回覆|轉發|引用|喜歡的內容|喜歡|書籤|分享|追蹤|追蹤中|跟隨|跟隨中|正在跟隨|回跟|跟隨你|封鎖|已封鎖|關注|查看更多|翻譯貼文|顯示翻譯|貼文|貼文活動|首頁|探索|通知|聊天|社群|個人資料|更多|發佈你的回覆|存取你的貼文分析|see more|load more|replies|reposts|quotes|likes|follow|following|follow back|follows you|·|\d+[秒分時天]|[\d,.]+[萬KMB]?)$/i;
+      const reservedKeys = new Set(['home', 'explore', 'notifications', 'messages', 'settings', 'i', 'hashtag', 'search', 'grok', 'bookmarks', 'lists', 'communities', 'premium']);
+      const handleLineRe = /^@([A-Za-z0-9_]{1,30})(?:\s*[·•]\s*.*)?$/;
 
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
@@ -1184,8 +1171,8 @@
           continue;
         }
 
-        // 情況 A：整行就是單一 @handle（常見於直接從 X 網頁全選複製貼上）
-        const pureHandleMatch = line.match(/^@([A-Za-z0-9_]{1,30})$/);
+        // 情況 A：整行就是 @handle（支援 "@handle" 或 "@handle · 12月4日"）
+        const pureHandleMatch = line.match(handleLineRe);
         if (pureHandleMatch) {
           const norm = normalizeHandle(pureHandleMatch[1]);
           if (!norm.handle || reservedKeys.has(norm.key)) {
@@ -1195,19 +1182,22 @@
 
           // 往前找顯示名稱（上一行若非 @handle 且非系統按鈕）
           let name = norm.handle.slice(1);
-          if (i > 0 && !lines[i - 1].startsWith('@') && !noisePatterns.test(lines[i - 1]) && lines[i - 1].length <= 40) {
+          if (i > 0 && !handleLineRe.test(lines[i - 1]) && !noisePatterns.test(lines[i - 1]) && lines[i - 1].length <= 45) {
             name = lines[i - 1];
           }
 
           // 往後收集屬於該使用者的留言與互動線索，直到下一個帳號出現
+          let followsYou = false;
           const bodyLines = [];
           let j = i + 1;
           while (j < lines.length) {
             const nextLine = lines[j];
-            if (/^@[A-Za-z0-9_]{1,30}$/.test(nextLine)) break;
+            if (handleLineRe.test(nextLine)) break;
             // 若下一行緊接著 @handle，代表這一行是下一位使用者的顯示名稱，停止收集
-            if (j + 1 < lines.length && /^@[A-Za-z0-9_]{1,30}$/.test(lines[j + 1])) break;
-            if (!noisePatterns.test(nextLine) && !/^回覆\s*@/i.test(nextLine)) {
+            if (j + 1 < lines.length && handleLineRe.test(lines[j + 1])) break;
+            if (/^(跟隨你|Follows you)$/i.test(nextLine)) {
+              followsYou = true;
+            } else if (!noisePatterns.test(nextLine) && !/^回覆\s*@/i.test(nextLine)) {
               bodyLines.push(nextLine);
             }
             j++;
@@ -1218,11 +1208,11 @@
           records.push({
             handle: norm.handle,
             name,
-            replied: Boolean(joinedBody) || /回覆|留言|參加|抽獎|reply|comment/.test(lowerBlock),
-            reposted: /轉發|轉推|rt\b|repost|retweet/.test(lowerBlock),
-            liked: /愛心|按讚|喜歡|赞|like|heart/.test(lowerBlock),
-            followed: /追蹤|跟隨|關注|follow/.test(lowerBlock),
-            replyText: joinedBody,
+            replied: pasteSourceType === 'replies' ? true : (pasteSourceType === 'auto' ? (Boolean(joinedBody) || /回覆|留言|參加|抽獎|reply|comment/.test(lowerBlock)) : false),
+            reposted: pasteSourceType === 'reposts' ? true : (pasteSourceType === 'auto' ? /轉發|轉推|rt\b|repost|retweet/.test(lowerBlock) : false),
+            liked: pasteSourceType === 'likes' ? true : (pasteSourceType === 'auto' ? /愛心|按讚|喜歡|赞|like|heart/.test(lowerBlock) : false),
+            followed: pasteSourceType === 'followers' || followsYou ? true : (pasteSourceType === 'auto' ? /追蹤|跟隨|關注|follow/.test(lowerBlock) : false),
+            replyText: pasteSourceType === 'replies' || pasteSourceType === 'auto' ? joinedBody : '',
             timestamp: ''
           });
           i = j - 1;
@@ -1254,10 +1244,10 @@
         }
 
         const lowerLine = line.toLowerCase();
-        const hasReply = /回覆|留言|參加|抽獎|reply|comment/.test(lowerLine) || line.length > norm.handle.length + 3;
-        const hasRepost = /轉發|轉推|rt\b|repost|retweet/.test(lowerLine);
-        const hasLike = /愛心|按讚|喜歡|赞|like|heart/.test(lowerLine);
-        const hasFollow = /追蹤|跟隨|關注|follow/.test(lowerLine);
+        const hasReply = pasteSourceType === 'replies' ? true : (pasteSourceType === 'auto' ? (/回覆|留言|參加|抽獎|reply|comment/.test(lowerLine) || line.length > norm.handle.length + 3) : false);
+        const hasRepost = pasteSourceType === 'reposts' ? true : (pasteSourceType === 'auto' ? /轉發|轉推|rt\b|repost|retweet/.test(lowerLine) : false);
+        const hasLike = pasteSourceType === 'likes' ? true : (pasteSourceType === 'auto' ? /愛心|按讚|喜歡|赞|like|heart/.test(lowerLine) : false);
+        const hasFollow = pasteSourceType === 'followers' ? true : (pasteSourceType === 'auto' ? /追蹤|跟隨|關注|follow/.test(lowerLine) : false);
 
         records.push({
           handle: norm.handle,
@@ -1266,7 +1256,7 @@
           reposted: hasRepost,
           liked: hasLike,
           followed: hasFollow,
-          replyText: line,
+          replyText: pasteSourceType === 'replies' || pasteSourceType === 'auto' ? line : '',
           timestamp: ''
         });
       }
