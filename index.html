@@ -986,12 +986,7 @@
     });
   }
 
-  // 不依賴任何 data-testid 或 <a> 標籤：直接掃描主畫面中真實渲染的 @handle 文字節點
-  function scanVisibleItems() {
-    const mainRoot = document.querySelector('[data-testid="primaryColumn"]') || document.querySelector('main') || document.body;
-    const sidebar = document.querySelector('[data-testid="sidebarColumn"]');
-
-  // 不依賴任何 DOM 結構或卡片高度：直接讀取主欄真實渲染的 innerText 逐行掃描（100% 與肉眼所見一致）
+  // 直接讀取主欄真實渲染的 innerText 逐行掃描（支援 @handle 獨立成行或與時間同行）
   function scanVisibleItems() {
     const mainRoot = document.querySelector('[data-testid="primaryColumn"]') || document.querySelector('main') || document.body;
     const sidebar = document.querySelector('[data-testid="sidebarColumn"]');
@@ -1002,15 +997,16 @@
     const visibleText = mainRoot.innerText || document.body.innerText || '';
     if (sidebar) sidebar.style.display = prevSidebarDisplay;
 
-    const noiseRe = /^(正在載入|顯示更多|回覆|轉發|引用|喜歡的內容|喜歡|書籤|分享|追蹤|追蹤中|跟隨|跟隨中|正在跟隨|回跟|跟隨你|封鎖|已封鎖|關注|查看更多|翻譯貼文|顯示翻譯|貼文|貼文活動|see more|load more|replies|reposts|quotes|likes|follow|following|follow back|follows you|·|\d+[秒分時天]|[\d,.]+[萬KMB]?)$/i;
+    const noiseRe = /^(正在載入|顯示更多|回覆|轉發|引用|喜歡的內容|喜歡|書籤|分享|追蹤|追蹤中|跟隨|跟隨中|正在跟隨|回跟|跟隨你|封鎖|已封鎖|關注|查看更多|翻譯貼文|顯示翻譯|貼文|貼文活動|see more|load more|replies|reposts|quotes|likes|follow|following|follow back|follows you|·|\\d+[秒分時天]|[\\d,.]+[萬KMB]?)$/i;
+    const handleLineRe = /^@([A-Za-z0-9_]{1,30})(?:\\s*[·•]\\s*.*)?$/;
 
     const lines = visibleText
-      .split(/\r?\n/)
+      .split(/\\r?\\n/)
       .map((l) => l.trim())
       .filter(Boolean);
 
     for (let i = 0; i < lines.length; i++) {
-      const m = lines[i].match(/^@([A-Za-z0-9_]{1,30})$/);
+      const m = lines[i].match(handleLineRe);
       if (!m) continue;
 
       const handle = '@' + m[1];
@@ -1019,7 +1015,7 @@
 
       // 往前一行取得顯示名稱
       let displayName = handle.slice(1);
-      if (i > 0 && !lines[i - 1].startsWith('@') && !noiseRe.test(lines[i - 1]) && lines[i - 1].length <= 45) {
+      if (i > 0 && !handleLineRe.test(lines[i - 1]) && !noiseRe.test(lines[i - 1]) && lines[i - 1].length <= 45) {
         displayName = lines[i - 1];
       }
 
@@ -1029,13 +1025,13 @@
       let j = i + 1;
       while (j < lines.length) {
         const cur = lines[j];
-        if (/^@[A-Za-z0-9_]{1,30}$/.test(cur)) break;
+        if (handleLineRe.test(cur)) break;
         // 若下一行緊接著 @handle，代表這一行是下一位使用者的顯示名稱，停止收集
-        if (j + 1 < lines.length && /^@[A-Za-z0-9_]{1,30}$/.test(lines[j + 1])) break;
+        if (j + 1 < lines.length && handleLineRe.test(lines[j + 1])) break;
 
         if (/^(跟隨你|Follows you)$/i.test(cur)) {
           followsYou = true;
-        } else if (!noiseRe.test(cur) && !/^回覆\s*@/i.test(cur)) {
+        } else if (!noiseRe.test(cur) && !/^回覆\\s*@/i.test(cur)) {
           bodyParts.push(cur);
         }
         j++;
