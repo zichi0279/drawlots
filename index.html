@@ -1024,33 +1024,42 @@
 
   function scanVisibleItems() {
     if (detectedMode === 'replies') {
-      // 僅掃描主時間軸內的推文回覆，避免抓到右側欄「相關人士」
-      const primaryCol = document.querySelector('[data-testid="primaryColumn"]') || document;
-      primaryCol.querySelectorAll('article[data-testid="tweet"], article[role="article"], [data-testid="cellInnerDiv"]').forEach((node) => {
-        const article = node.matches('article') ? node : node.querySelector('article');
-        if (!article) return;
+      // 僅掃描主時間軸內的每個區塊（兼容無 <article> 標籤的新版 X DOM 結構）
+      const primaryCol = document.querySelector('[data-testid="primaryColumn"]') || document.querySelector('main') || document;
+      const cells = primaryCol.querySelectorAll('[data-testid="cellInnerDiv"], article[data-testid="tweet"], article[role="article"]');
+
+      cells.forEach((cell) => {
+        // 必須包含時間元素 <time>，用來確認這是一則推文/回覆，而非標題或分隔欄
+        const timeEl = cell.querySelector('time');
+        if (!timeEl) return;
 
         // 判斷是否為原主推文（其時間連結直接指向目標推文 ID）
-        const timeLink = article.querySelector('time')?.closest('a');
+        const timeLink = timeEl.closest('a');
         const timeHref = timeLink ? (timeLink.getAttribute('href') || '') : '';
         const isMainTweet = config.tweetId !== 'YOUR_TWEET_ID' && timeHref.includes('/status/' + config.tweetId);
 
-        const handle = extractHandleFromContainer(article);
+        const handle = extractHandleFromContainer(cell);
         if (!handle) return;
         const key = handle.toLowerCase();
         if (isMainTweet || key === config.hostHandle) return;
 
-        const nameEl = article.querySelector('[data-testid="User-Name"] span');
-        const textEl = article.querySelector('[data-testid="tweetText"]');
+        // 取得顯示名稱（排除 @handle 本身與時間文字）
+        const nameCandidates = Array.from(cell.querySelectorAll('[data-testid="User-Name"] span, [data-testid="UserName"] span, a[role="link"] span'))
+          .map((s) => (s.textContent || '').trim())
+          .filter((t) => t && !t.startsWith('@') && t !== '·' && !/^\d+[秒分時天]$/.test(t));
+        const displayName = nameCandidates[0] || handle.slice(1);
+
+        // 取得回覆文字（優先找 tweetText，若無則抓 lang 屬性的文字區塊）
+        const textEl = cell.querySelector('[data-testid="tweetText"]') || cell.querySelector('div[lang]');
         const prev = collected.get(key) || {
           handle,
-          name: (nameEl && nameEl.textContent) ? nameEl.textContent.trim() : handle.slice(1),
+          name: displayName,
           replied: true,
           reposted: false,
           liked: false,
           followed: false,
           replyText: '',
-          timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19)
+          timestamp: timeEl.getAttribute('datetime') || new Date().toISOString().replace('T', ' ').slice(0, 19)
         };
 
         prev.replied = true;
