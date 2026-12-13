@@ -941,7 +941,7 @@
     hostHandle: "${targetHost}".toLowerCase(),
     tweetId: "${targetTweetId}",
     mode: "${mode}",
-    maxScrolls: 18,
+    maxScrolls: 22,
     scrollDelayMs: 950
   };
 
@@ -961,7 +961,6 @@
   const collected = new Map();
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  // 尋找真正可捲動的彈窗容器（轉發/愛心名單彈窗）
   function findScrollableDialogBox() {
     const dialogs = Array.from(document.querySelectorAll('[role="dialog"]'));
     for (const dlg of dialogs) {
@@ -976,21 +975,33 @@
     return null;
   }
 
-  // 多重策略擷取 @帳號（優先讀取使用者區塊內的 @username 文字，再比對個人主頁連結）
+  // 強化版 @帳號 擷取：支援單行/多行 User-Name、認證徽章旁帳號與主頁連結
   function extractHandleFromContainer(el) {
-    const userNameBox = el.querySelector('[data-testid="User-Name"], [data-testid="UserName"]');
-    const searchScope = userNameBox || el;
-    const spans = Array.from(searchScope.querySelectorAll('span'));
-    for (const s of spans) {
-      const txt = (s.textContent || '').trim();
-      const m = txt.match(/^@([A-Za-z0-9_]{1,30})$/);
+    const userNameBox = el.querySelector('[data-testid="User-Name"], [data-testid="UserName"]') || el;
+
+    // 1. 先從使用者名稱區塊內的連結找 /username
+    const links = Array.from(userNameBox.querySelectorAll('a[href^="/"]'));
+    for (const a of links) {
+      const href = (a.getAttribute('href') || '').split('?')[0];
+      const m = href.match(/^\\/([A-Za-z0-9_]{1,30})$/);
       if (m && !reservedPaths.has(m[1].toLowerCase())) {
         return '@' + m[1];
       }
     }
 
-    const links = Array.from(el.querySelectorAll('a[href^="/"]'));
-    for (const a of links) {
+    // 2. 再從文字節點比對 @username（支援前後有空白或點號分隔）
+    const spans = Array.from(userNameBox.querySelectorAll('span, div'));
+    for (const s of spans) {
+      const txt = (s.textContent || '').trim();
+      const m = txt.match(/(?:^|\\s)@([A-Za-z0-9_]{1,30})(?:$|\\s|·)/);
+      if (m && !reservedPaths.has(m[1].toLowerCase())) {
+        return '@' + m[1];
+      }
+    }
+
+    // 3. 退回整個區塊內的個人主頁連結
+    const allLinks = Array.from(el.querySelectorAll('a[href^="/"]'));
+    for (const a of allLinks) {
       const href = (a.getAttribute('href') || '').split('?')[0];
       const m = href.match(/^\\/([A-Za-z0-9_]{1,30})$/);
       if (m && !reservedPaths.has(m[1].toLowerCase())) {
@@ -1000,49 +1011,58 @@
     return '';
   }
 
-  function scanVisibleItems() {
-    // 1. 掃描推文回覆（支援不同大小的 tweet testid）
-    document.querySelectorAll('article[data-testid="tweet"], article[role="article"]').forEach((article) => {
-      // 若為原推文主文（網址本身對應的推文且非回覆），則略過
-      const statusLinks = Array.from(article.querySelectorAll('a[href*="/status/"]'));
-      const isTargetMainPost = config.tweetId !== 'YOUR_TWEET_ID' &&
-        statusLinks.some((a) => (a.getAttribute('href') || '').includes('/status/' + config.tweetId)) &&
-        !article.textContent.includes('回覆 @') &&
-        !article.textContent.includes('Replying to');
-
-      const handle = extractHandleFromContainer(article);
-      if (!handle) return;
-      const key = handle.toLowerCase();
-      if (isTargetMainPost || key === config.hostHandle) return;
-
-      const nameEl = article.querySelector('[data-testid="User-Name"] span');
-      const textEl = article.querySelector('[data-testid="tweetText"]');
-      const prev = collected.get(key) || {
-        handle,
-        name: (nameEl && nameEl.textContent) ? nameEl.textContent.trim() : handle.slice(1),
-        replied: false,
-        reposted: false,
-        liked: false,
-        followed: false,
-        replyText: '',
-        timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19)
-      };
-
-      if (detectedMode === 'replies') prev.replied = true;
-      if (detectedMode === 'reposts') prev.reposted = true;
-      if (detectedMode === 'likes') prev.liked = true;
-      if (detectedMode === 'followers') prev.followed = true;
-
-      const txt = (textEl && textEl.textContent) ? textEl.textContent.trim() : '';
-      if (txt && !prev.replyText.includes(txt)) {
-        prev.replyText = prev.replyText ? (prev.replyText + ' / ' + txt) : txt;
+  // 自動展開摺疊的「顯示回覆 / 顯示更多回覆」按鈕
+  function expandHiddenReplies() {
+    if (detectedMode !== 'replies') return;
+    document.querySelectorAll('button, [role="button"]').forEach((btn) => {
+      const t = (btn.textContent || '').trim();
+      if (/^(顯示回覆|顯示更多回覆|顯示可能含有冒犯性內容的回覆|Show replies|Show more replies)$/i.test(t)) {
+        try { btn.click(); } catch (_) {}
       }
-      collected.set(key, prev);
     });
+  }
 
-    // 2. 掃描轉發 / 愛心 / 追蹤者列表（不分大小寫匹配 userCell）
-    document.querySelectorAll('[data-testid="UserCell"], [data-testid="userCell"], [data-testid="cellInnerDiv"] button[role="button"]').forEach((node) => {
-      const cell = node.closest('[data-testid="UserCell"], [data-testid="userCell"], [data-testid="cellInnerDiv"]') || node;
+  function scanVisibleItems() {
+    if (detectedMode === 'replies') {
+      // 僅掃描主時間軸內的推文回覆，避免抓到右側欄「相關人士」
+      const primaryCol = document.querySelector('[data-testid="primaryColumn"]') || document;
+      primaryCol.querySelectorAll('article[data-testid="tweet"], article[role="article"]').forEach((article) => {
+        // 判斷是否為原主推文（其時間連結直接指向目標推文 ID）
+        const timeLink = article.querySelector('time')?.closest('a');
+        const timeHref = timeLink ? (timeLink.getAttribute('href') || '') : '';
+        const isMainTweet = config.tweetId !== 'YOUR_TWEET_ID' && timeHref.includes('/status/' + config.tweetId);
+
+        const handle = extractHandleFromContainer(article);
+        if (!handle) return;
+        const key = handle.toLowerCase();
+        if (isMainTweet || key === config.hostHandle) return;
+
+        const nameEl = article.querySelector('[data-testid="User-Name"] span');
+        const textEl = article.querySelector('[data-testid="tweetText"]');
+        const prev = collected.get(key) || {
+          handle,
+          name: (nameEl && nameEl.textContent) ? nameEl.textContent.trim() : handle.slice(1),
+          replied: true,
+          reposted: false,
+          liked: false,
+          followed: false,
+          replyText: '',
+          timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19)
+        };
+
+        prev.replied = true;
+        const txt = (textEl && textEl.textContent) ? textEl.textContent.trim() : '';
+        if (txt && !prev.replyText.includes(txt)) {
+          prev.replyText = prev.replyText ? (prev.replyText + ' / ' + txt) : txt;
+        }
+        collected.set(key, prev);
+      });
+      return;
+    }
+
+    // 轉發 / 愛心 / 追蹤者名單模式：優先在彈窗或主欄內掃描 UserCell
+    const scope = document.querySelector('[role="dialog"]') || document.querySelector('[data-testid="primaryColumn"]') || document;
+    scope.querySelectorAll('[data-testid="UserCell"], [data-testid="userCell"], [data-testid="cellInnerDiv"]').forEach((cell) => {
       const handle = extractHandleFromContainer(cell);
       if (!handle) return;
       const key = handle.toLowerCase();
@@ -1070,11 +1090,12 @@
     });
   }
 
-  console.log('🚀 開始擷取 X 互動名單，偵測模式：' + detectedMode);
+  console.log('🚀 開始擷取 X 互動名單，偵測模式：' + detectedMode + '（排除主辦：' + config.hostHandle + '）');
 
   let idleRounds = 0;
   let lastCount = 0;
   for (let i = 0; i < config.maxScrolls; i++) {
+    expandHiddenReplies();
     scanVisibleItems();
     if (collected.size === lastCount) {
       idleRounds++;
@@ -1099,7 +1120,7 @@
   const jsonStr = JSON.stringify(result, null, 2);
 
   if (result.length === 0) {
-    console.warn('⚠️ 未偵測到任何參加者！請確認：(1) 頁面已載入留言或轉發/愛心名單 (2) 主辦帳號 ' + config.hostHandle + ' 是否設定正確。');
+    console.warn('⚠️ 未偵測到任何參加者！請確認：(1) 頁面已往下捲動載入回覆或已點開轉發/愛心視窗 (2) 主辦帳號 ' + config.hostHandle + ' 是否設定正確。');
   } else {
     console.log('✅ 擷取完成！共 ' + result.length + ' 筆不重複帳號（模式：' + detectedMode + '）');
     console.log(jsonStr);
