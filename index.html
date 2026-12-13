@@ -278,10 +278,17 @@
             </label>
           </div>
 
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label class="flex items-center gap-2 rounded-xl bg-sky-500/10 border border-sky-500/30 px-3 py-2 cursor-pointer flex-1 min-w-[200px]">
+              <input id="appendMergeModeToggle" type="checkbox" checked class="rounded accent-sky-400" />
+              <span class="text-sky-200 font-medium">累積合併模式（分批匯入回覆/轉發/愛心/追蹤時自動疊加資格）</span>
+            </label>
+          </div>
+
           <textarea
             id="rawInputTextarea"
             rows="6"
-            placeholder="在此貼上 JSON 陣列、CSV 內容，或每行含 @帳號 的留言／互動文字..."
+            placeholder="在此貼上 Console 腳本輸出的 JSON、CSV 內容，或直接從 X 網頁複製貼上的名單／留言..."
             class="w-full rounded-xl bg-obsidian border border-slate-700/90 focus:border-sky-400 focus:outline-none p-3 text-xs text-slate-100 font-mono leading-relaxed"
           ></textarea>
 
@@ -444,13 +451,16 @@
               />
             </div>
             <div>
-              <label for="scriptModeSelect" class="block text-[11px] text-slate-400 mb-1">擷取模式</label>
+              <label for="scriptModeSelect" class="block text-[11px] text-slate-400 mb-1">擷取頁面類型</label>
               <select
                 id="scriptModeSelect"
                 class="w-full rounded-xl bg-obsidian border border-slate-700 px-2.5 py-1.5 text-xs text-white"
               >
-                <option value="replies">回覆清單</option>
-                <option value="general">一般貼文清單</option>
+                <option value="auto">自動偵測（推薦）</option>
+                <option value="replies">推文回覆頁（replies）</option>
+                <option value="reposts">轉發名單頁（retweets）</option>
+                <option value="likes">愛心名單頁（likes）</option>
+                <option value="followers">追蹤者名單頁（followers）</option>
               </select>
             </div>
           </div>
@@ -651,6 +661,7 @@
       btnClearData: document.getElementById('btnClearData'),
       autoMergeSameUserToggle: document.getElementById('autoMergeSameUserToggle'),
       autoExcludeHostToggle: document.getElementById('autoExcludeHostToggle'),
+      appendMergeModeToggle: document.getElementById('appendMergeModeToggle'),
       btnLoadSample: document.getElementById('btnLoadSample'),
       btnDownloadJsonTemplate: document.getElementById('btnDownloadJsonTemplate'),
       btnDownloadCsvTemplate: document.getElementById('btnDownloadCsvTemplate'),
@@ -917,64 +928,150 @@
 
     /**
      * 更新綁定推文 ID 與主辦帳號的 Console 擷取腳本
+     * 同時支援推文回覆（article[data-testid="tweet"]）與轉發/愛心/追蹤者列表（[data-testid="UserCell"]）
      */
     function updateConsoleScript() {
       const hostNorm = normalizeHandle(els.hostHandleInput.value);
       const targetHost = hostNorm.handle || '@your_brand_tw';
       const targetTweetId = String(els.scriptTweetIdInput.value || '').replace(/[^0-9]/g, '') || 'YOUR_TWEET_ID';
-      const mode = els.scriptModeSelect.value || 'replies';
+      const mode = els.scriptModeSelect.value || 'auto';
 
       const scriptText = `(async function extractXGiveaway() {
   const config = {
-    hostHandle: "${targetHost}",
+    hostHandle: "${targetHost}".toLowerCase(),
     tweetId: "${targetTweetId}",
     mode: "${mode}",
-    maxScrolls: 12,
+    maxScrolls: 15,
     scrollDelayMs: 900
   };
 
+  const path = location.pathname.toLowerCase();
+  const detectedMode = config.mode !== 'auto'
+    ? config.mode
+    : path.includes('/retweets') ? 'reposts'
+    : path.includes('/likes') ? 'likes'
+    : path.includes('/followers') || path.includes('/verified_followers') ? 'followers'
+    : 'replies';
+
+  const reservedPaths = new Set([
+    'home', 'explore', 'notifications', 'messages', 'settings', 'i',
+    'search', 'compose', 'lists', 'bookmarks', 'communities', 'premium'
+  ]);
+
   const collected = new Map();
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const scrollBox = document.querySelector('[aria-label][role="dialog"] section')?.parentElement || null;
+
+  function extractHandleFromContainer(el) {
+    const links = Array.from(el.querySelectorAll('a[href^="/"]'));
+    for (const a of links) {
+      const href = (a.getAttribute('href') || '').split('?')[0];
+      const m = href.match(/^\\/([A-Za-z0-9_]{1,30})$/);
+      if (m && !reservedPaths.has(m[1].toLowerCase())) {
+        return '@' + m[1];
+      }
+    }
+    return '';
+  }
+
+  console.log('🚀 開始擷取 X 互動名單，偵測模式：' + detectedMode);
 
   for (let i = 0; i < config.maxScrolls; i++) {
+    // 1. 擷取回覆串推文
     document.querySelectorAll('article[data-testid="tweet"]').forEach((article) => {
-      const links = Array.from(article.querySelectorAll('a[href^="/"]'));
-      const userLink = links.find((a) => {
-        const href = a.getAttribute('href') || '';
-        return /^\\/[A-Za-z0-9_]+$/.test(href) && !['home', 'explore', 'notifications', 'messages', 'i'].includes(href.slice(1).toLowerCase());
-      });
-      if (!userLink) return;
-      const handle = '@' + userLink.getAttribute('href').slice(1);
+      // 略過主推文本身（若網址含推文 ID 且該貼文內有該狀態連結且無回覆對象）
+      const timeLink = article.querySelector('a[href*="/status/' + config.tweetId + '"]');
+      const isMainTweet = Boolean(timeLink) && article.querySelector('[data-testid="reply"]') && collected.size === 0;
+      const handle = extractHandleFromContainer(article);
+      if (!handle) return;
+      const key = handle.toLowerCase();
+      if (key === config.hostHandle || isMainTweet) return;
+
       const nameEl = article.querySelector('[data-testid="User-Name"] span');
       const textEl = article.querySelector('[data-testid="tweetText"]');
-      const key = handle.toLowerCase();
+      const prev = collected.get(key) || {
+        handle,
+        name: (nameEl && nameEl.textContent) ? nameEl.textContent.trim() : handle.slice(1),
+        replied: false,
+        reposted: false,
+        liked: false,
+        followed: false,
+        replyText: '',
+        timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19)
+      };
 
-      if (!collected.has(key)) {
-        collected.set(key, {
-          handle,
-          name: (nameEl && nameEl.textContent) ? nameEl.textContent.trim() : handle,
-          replied: config.mode === 'replies',
-          reposted: false,
-          liked: false,
-          followed: false,
-          replyText: (textEl && textEl.textContent) ? textEl.textContent.trim() : '',
-          timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19)
-        });
+      if (detectedMode === 'replies') prev.replied = true;
+      if (detectedMode === 'reposts') prev.reposted = true;
+      if (detectedMode === 'likes') prev.liked = true;
+      if (detectedMode === 'followers') prev.followed = true;
+
+      const txt = (textEl && textEl.textContent) ? textEl.textContent.trim() : '';
+      if (txt && !prev.replyText.includes(txt)) {
+        prev.replyText = prev.replyText ? (prev.replyText + ' / ' + txt) : txt;
       }
+      collected.set(key, prev);
     });
 
-    window.scrollBy(0, window.innerHeight * 0.85);
+    // 2. 擷取轉發 / 愛心 / 追蹤者彈窗或清單中的 UserCell
+    document.querySelectorAll('[data-testid="UserCell"]').forEach((cell) => {
+      const handle = extractHandleFromContainer(cell);
+      if (!handle) return;
+      const key = handle.toLowerCase();
+      if (key === config.hostHandle) return;
+
+      const spans = Array.from(cell.querySelectorAll('span')).map((s) => s.textContent.trim()).filter(Boolean);
+      const displayName = spans.find((t) => !t.startsWith('@') && t !== '追蹤' && t !== '跟隨中' && t !== 'Follow' && t !== 'Following') || handle.slice(1);
+      const followsYou = spans.some((t) => /跟隨你|Follows you/i.test(t));
+
+      const prev = collected.get(key) || {
+        handle,
+        name: displayName,
+        replied: false,
+        reposted: false,
+        liked: false,
+        followed: false,
+        replyText: '',
+        timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19)
+      };
+
+      if (detectedMode === 'reposts') prev.reposted = true;
+      if (detectedMode === 'likes') prev.liked = true;
+      if (detectedMode === 'followers' || followsYou) prev.followed = true;
+      collected.set(key, prev);
+    });
+
+    if (scrollBox) {
+      scrollBox.scrollBy(0, 700);
+    } else {
+      window.scrollBy(0, window.innerHeight * 0.85);
+    }
     await sleep(config.scrollDelayMs);
   }
 
   const result = Array.from(collected.values());
   const jsonStr = JSON.stringify(result, null, 2);
-  console.log('擷取完成，共 ' + result.length + ' 筆（目標推文 ' + config.tweetId + '）：');
+  console.log('✅ 擷取完成！共 ' + result.length + ' 筆不重複帳號（模式：' + detectedMode + '）');
   console.log(jsonStr);
-  if (typeof copy === 'function') {
-    copy(jsonStr);
-    console.log('已自動複製 JSON 至剪貼簿，可直接貼回抽獎器！');
-  }
+
+  // 同時自動下載 JSON 檔並嘗試寫入剪貼簿
+  try {
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'x_' + detectedMode + '_' + config.tweetId + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    console.log('💾 已自動下載 JSON 檔案，可直接上傳或貼入抽獎器！');
+  } catch (e) {}
+
+  try {
+    if (typeof copy === 'function') {
+      copy(jsonStr);
+      console.log('📋 已自動複製 JSON 至剪貼簿！');
+    }
+  } catch (e) {}
+
   return result;
 })();`;
 
@@ -1009,6 +1106,9 @@
 
     /**
      * 智慧解析純文字/混合貼上內容為互動紀錄陣列
+     * 支援：
+     * 1) 直接從 X 網頁複製貼上的多行區塊（名稱行 + @handle 行 + 時間/留言行）
+     * 2) 單行清單（如：Luna 陳 @luna_chen_tw 已轉發+愛心+追蹤 參加抽獎）
      */
     function parseSmartTextRecords(rawText) {
       const lines = String(rawText || '')
@@ -1018,43 +1118,90 @@
 
       const records = [];
       let cleanedNoise = 0;
-      const noisePatterns = /^(正在載入|顯示更多|回覆|轉發|喜歡|書籤|分享|追蹤|追蹤中|關注|查看更多|see more|load more|replies|reposts|likes|follow)$/i;
+      const noisePatterns = /^(正在載入|顯示更多|回覆|轉發|引用|喜歡|書籤|分享|追蹤|追蹤中|跟隨中|跟隨你|關注|查看更多|翻譯貼文|顯示翻譯|see more|load more|replies|reposts|quotes|likes|follow|following|follows you|·|\d+[秒分時天]|[\d,.]+[萬KMB]?)$/i;
+      const reservedKeys = new Set(['home', 'explore', 'notifications', 'messages', 'settings', 'i', 'hashtag', 'search']);
 
-      for (const line of lines) {
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
         if (noisePatterns.test(line)) {
           cleanedNoise++;
           continue;
         }
 
-        const handleMatch = line.match(/@([A-Za-z0-9_]{1,30})/);
+        // 情況 A：整行就是單一 @handle（常見於直接從 X 網頁全選複製貼上）
+        const pureHandleMatch = line.match(/^@([A-Za-z0-9_]{1,30})$/);
+        if (pureHandleMatch) {
+          const norm = normalizeHandle(pureHandleMatch[1]);
+          if (!norm.handle || reservedKeys.has(norm.key)) {
+            cleanedNoise++;
+            continue;
+          }
+
+          // 往前找顯示名稱（上一行若非 @handle 且非系統按鈕）
+          let name = norm.handle.slice(1);
+          if (i > 0 && !lines[i - 1].startsWith('@') && !noisePatterns.test(lines[i - 1]) && lines[i - 1].length <= 40) {
+            name = lines[i - 1];
+          }
+
+          // 往後收集屬於該使用者的留言與互動線索，直到下一個帳號出現
+          const bodyLines = [];
+          let j = i + 1;
+          while (j < lines.length) {
+            const nextLine = lines[j];
+            if (/^@[A-Za-z0-9_]{1,30}$/.test(nextLine)) break;
+            // 若下一行緊接著 @handle，代表這一行是下一位使用者的顯示名稱，停止收集
+            if (j + 1 < lines.length && /^@[A-Za-z0-9_]{1,30}$/.test(lines[j + 1])) break;
+            if (!noisePatterns.test(nextLine) && !/^回覆\s*@/i.test(nextLine)) {
+              bodyLines.push(nextLine);
+            }
+            j++;
+          }
+
+          const joinedBody = bodyLines.join(' ').trim();
+          const lowerBlock = joinedBody.toLowerCase();
+          records.push({
+            handle: norm.handle,
+            name,
+            replied: Boolean(joinedBody) || /回覆|留言|參加|抽獎|reply|comment/.test(lowerBlock),
+            reposted: /轉發|轉推|rt\b|repost|retweet/.test(lowerBlock),
+            liked: /愛心|按讚|喜歡|赞|like|heart/.test(lowerBlock),
+            followed: /追蹤|跟隨|關注|follow/.test(lowerBlock),
+            replyText: joinedBody,
+            timestamp: ''
+          });
+          i = j - 1;
+          continue;
+        }
+
+        // 情況 B：單行內包含 @handle（例如手工整理名單或表格複製）
+        const handleMatch = line.match(/(?:^|[\s（(：:])@([A-Za-z0-9_]{1,30})/);
         if (!handleMatch) {
           cleanedNoise++;
           continue;
         }
 
         const norm = normalizeHandle(handleMatch[1]);
-        if (!norm.handle || ['home', 'explore', 'notifications', 'messages', 'settings', 'i', 'hashtag', 'search'].includes(norm.key)) {
+        if (!norm.handle || reservedKeys.has(norm.key)) {
           cleanedNoise++;
           continue;
         }
 
-        // 嘗試擷取括號或冒號前的顯示名稱
         let name = norm.handle.slice(1);
         const parenMatch = line.match(/[（(]([^()（）]{1,40})[）)]/);
         if (parenMatch && !parenMatch[1].startsWith('@')) {
           name = parenMatch[1].trim();
         } else {
-          const beforeHandle = line.split(handleMatch[0])[0].trim().replace(/[:：\-–—|]+$/, '').trim();
+          const beforeHandle = line.split(`@${handleMatch[1]}`)[0].trim().replace(/[:：\-–—|]+$/, '').trim();
           if (beforeHandle && beforeHandle.length <= 32) {
             name = beforeHandle;
           }
         }
 
         const lowerLine = line.toLowerCase();
-        const hasReply = /回覆|留言|參加|抽獎|reply|comment/.test(lowerLine) || line.length > norm.handle.length + 2;
+        const hasReply = /回覆|留言|參加|抽獎|reply|comment/.test(lowerLine) || line.length > norm.handle.length + 3;
         const hasRepost = /轉發|轉推|rt\b|repost|retweet/.test(lowerLine);
         const hasLike = /愛心|按讚|喜歡|赞|like|heart/.test(lowerLine);
-        const hasFollow = /追蹤|關注|follow/.test(lowerLine);
+        const hasFollow = /追蹤|跟隨|關注|follow/.test(lowerLine);
 
         records.push({
           handle: norm.handle,
@@ -1173,10 +1320,20 @@
       let cleanedNoise = 0;
       let detectedFormat = '純文字';
 
-      // 1. 嘗試解析 JSON
-      if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+      // 1. 嘗試解析 JSON（支援前後夾帶 console.log 雜訊文字時自動擷取 JSON 陣列區塊）
+      const jsonCandidate = (() => {
+        if (trimmed.startsWith('[') || trimmed.startsWith('{')) return trimmed;
+        const firstBracket = trimmed.indexOf('[');
+        const lastBracket = trimmed.lastIndexOf(']');
+        if (firstBracket !== -1 && lastBracket > firstBracket) {
+          return trimmed.slice(firstBracket, lastBracket + 1);
+        }
+        return '';
+      })();
+
+      if (jsonCandidate) {
         try {
-          const parsedJson = JSON.parse(trimmed);
+          const parsedJson = JSON.parse(jsonCandidate);
           const arr = Array.isArray(parsedJson)
             ? parsedJson
             : Array.isArray(parsedJson.records)
@@ -1185,27 +1342,29 @@
                 ? parsedJson.data
                 : [];
 
-          detectedFormat = 'JSON';
-          for (const item of arr) {
-            if (!item || typeof item !== 'object') {
-              cleanedNoise++;
-              continue;
+          if (arr.length > 0) {
+            detectedFormat = 'JSON';
+            for (const item of arr) {
+              if (!item || typeof item !== 'object') {
+                cleanedNoise++;
+                continue;
+              }
+              const norm = normalizeHandle(item.handle || item.username || item.user || item.screen_name);
+              if (!norm.handle) {
+                cleanedNoise++;
+                continue;
+              }
+              extracted.push({
+                handle: norm.handle,
+                name: String(item.name || item.displayName || norm.handle.slice(1)).trim(),
+                replied: parseBoolFlag(item.replied ?? item.reply, false),
+                reposted: parseBoolFlag(item.reposted ?? item.repost ?? item.retweeted, false),
+                liked: parseBoolFlag(item.liked ?? item.like, false),
+                followed: parseBoolFlag(item.followed ?? item.follow ?? item.following, false),
+                replyText: String(item.replyText ?? item.text ?? item.comment ?? '').trim(),
+                timestamp: String(item.timestamp ?? item.time ?? '').trim()
+              });
             }
-            const norm = normalizeHandle(item.handle || item.username || item.user || item.screen_name);
-            if (!norm.handle) {
-              cleanedNoise++;
-              continue;
-            }
-            extracted.push({
-              handle: norm.handle,
-              name: String(item.name || item.displayName || norm.handle.slice(1)).trim(),
-              replied: parseBoolFlag(item.replied ?? item.reply, false),
-              reposted: parseBoolFlag(item.reposted ?? item.repost ?? item.retweeted, false),
-              liked: parseBoolFlag(item.liked ?? item.like, false),
-              followed: parseBoolFlag(item.followed ?? item.follow ?? item.following, false),
-              replyText: String(item.replyText ?? item.text ?? item.comment ?? '').trim(),
-              timestamp: String(item.timestamp ?? item.time ?? '').trim()
-            });
           }
         } catch (_) {
           // 若非合法 JSON，退回 CSV / 純文字解析
@@ -1213,7 +1372,7 @@
       }
 
       // 2. 若非 JSON，判斷是否為 CSV
-      if (extracted.length === 0 && !trimmed.startsWith('[') && !trimmed.startsWith('{')) {
+      if (extracted.length === 0) {
         const firstLine = trimmed.split(/\r?\n/)[0] || '';
         if (firstLine.includes(',') && /handle|username|replied|reposted|liked|followed|帳號|回覆/i.test(firstLine)) {
           detectedFormat = 'CSV';
@@ -1231,12 +1390,20 @@
         cleanedNoise += txtRes.cleanedNoise;
       }
 
+      if (extracted.length === 0) {
+        showToast('無法從輸入內容中辨識出任何有效 @帳號，請確認格式是否正確', 'warning');
+        return;
+      }
+
       const rawCount = extracted.length + cleanedNoise;
       const hostNorm = normalizeHandle(els.hostHandleInput.value || appState.parsedTweet.handle);
       const excludeHost = els.autoExcludeHostToggle.checked && Boolean(hostNorm.key);
       const mergeSameUser = els.autoMergeSameUserToggle.checked;
+      const appendMergeMode = els.appendMergeModeToggle && els.appendMergeModeToggle.checked && sourceLabel !== '範例資料' && sourceLabel !== '重新整理';
 
-      const afterHostFilter = [];
+      const baseRecords = appendMergeMode ? [...appState.rawRecords] : [];
+      const afterHostFilter = [...baseRecords];
+
       for (const rec of extracted) {
         const norm = normalizeHandle(rec.handle);
         if (excludeHost && norm.key === hostNorm.key) {
@@ -1270,7 +1437,7 @@
             }
             if (!prev.replyText && rec.replyText) {
               prev.replyText = rec.replyText;
-            } else if (rec.replyText && prev.replyText !== rec.replyText) {
+            } else if (rec.replyText && !prev.replyText.includes(rec.replyText)) {
               prev.replyText = `${prev.replyText} / ${rec.replyText}`;
             }
             if (!prev.timestamp && rec.timestamp) {
@@ -1286,7 +1453,7 @@
       appState.rawRecords = finalRecords;
       appState.winners = [];
       appState.organizerSummary = {
-        sourceLabel: `${sourceLabel}（${detectedFormat}）`,
+        sourceLabel: `${sourceLabel}（${detectedFormat}${appendMergeMode ? '·累積合併' : ''}）`,
         rawCount,
         mergedCount,
         cleanedCount: cleanedNoise,
@@ -1296,7 +1463,7 @@
       renderOrganizerSummary();
       renderAll();
       showToast(
-        `整理完成：共 ${finalRecords.length} 筆紀錄（合併 ${mergedCount} 筆、清理 ${cleanedNoise} 筆）`,
+        `整理完成：目前共 ${finalRecords.length} 筆（合併 ${mergedCount} 筆、清理 ${cleanedNoise} 筆）`,
         'success'
       );
     }
@@ -1929,11 +2096,12 @@
       els.btnLoadSample.addEventListener('click', loadSampleData);
       els.btnLoadSampleTop.addEventListener('click', loadSampleData);
       els.btnParseTextarea.addEventListener('click', () => runSmartOrganizer(els.rawInputTextarea.value, '智慧貼上'));
-
-      els.autoMergeSameUserToggle.addEventListener('change', () => {
-        if (els.rawInputTextarea.value.trim()) {
-          runSmartOrganizer(els.rawInputTextarea.value, '重新整理');
-        }
+      els.rawInputTextarea.addEventListener('paste', () => {
+        setTimeout(() => {
+          if (els.rawInputTextarea.value.trim()) {
+            runSmartOrganizer(els.rawInputTextarea.value, '剪貼簿貼上');
+          }
+        }, 30);
       });
       els.autoExcludeHostToggle.addEventListener('change', () => {
         if (els.rawInputTextarea.value.trim()) {
