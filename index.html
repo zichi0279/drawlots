@@ -991,58 +991,57 @@
     const mainRoot = document.querySelector('[data-testid="primaryColumn"]') || document.querySelector('main') || document.body;
     const sidebar = document.querySelector('[data-testid="sidebarColumn"]');
 
-    const walker = document.createTreeWalker(mainRoot, NodeFilter.SHOW_TEXT, null);
-    let textNode;
+  // 不依賴任何 DOM 結構或卡片高度：直接讀取主欄真實渲染的 innerText 逐行掃描（100% 與肉眼所見一致）
+  function scanVisibleItems() {
+    const mainRoot = document.querySelector('[data-testid="primaryColumn"]') || document.querySelector('main') || document.body;
+    const sidebar = document.querySelector('[data-testid="sidebarColumn"]');
 
-    while ((textNode = walker.nextNode())) {
-      if (sidebar && sidebar.contains(textNode)) continue;
-      const rawText = (textNode.nodeValue || '').trim();
-      // 帳號標籤在 X 介面中是獨立的 "@username" 文字節點（可避免誤抓信箱 xxx@gmail.com 或內文句子）
-      const m = rawText.match(/^@([A-Za-z0-9_]{1,30})$/);
+    // 暫時隱藏右側欄「跟隨誰 / 相關人士」，確保 innerText 只包含主名單區域
+    const prevSidebarDisplay = sidebar ? sidebar.style.display : '';
+    if (sidebar) sidebar.style.display = 'none';
+    const visibleText = mainRoot.innerText || document.body.innerText || '';
+    if (sidebar) sidebar.style.display = prevSidebarDisplay;
+
+    const noiseRe = /^(正在載入|顯示更多|回覆|轉發|引用|喜歡的內容|喜歡|書籤|分享|追蹤|追蹤中|跟隨|跟隨中|正在跟隨|回跟|跟隨你|封鎖|已封鎖|關注|查看更多|翻譯貼文|顯示翻譯|貼文|貼文活動|see more|load more|replies|reposts|quotes|likes|follow|following|follow back|follows you|·|\d+[秒分時天]|[\d,.]+[萬KMB]?)$/i;
+
+    const lines = visibleText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(/^@([A-Za-z0-9_]{1,30})$/);
       if (!m) continue;
 
       const handle = '@' + m[1];
       const key = handle.toLowerCase();
       if (reservedPaths.has(m[1].toLowerCase()) || key === config.hostHandle) continue;
 
-      // 往上尋找該使用者的整列卡片容器（高度介於 45px ~ 480px 之間）
-      let rowCard = textNode.parentElement;
-      for (let depth = 0; depth < 12 && rowCard && rowCard !== mainRoot; depth++) {
-        const rect = rowCard.getBoundingClientRect();
-        if (rect.height >= 48 && rect.height <= 520 && rect.width >= 260) {
-          // 確認此卡片只包含這一個獨立 @handle 標題（避免抓到整頁大容器）
-          const innerHandles = Array.from(rowCard.querySelectorAll('span, div, a'))
-            .filter((el) => el.childElementCount === 0 && /^@[A-Za-z0-9_]{1,30}$/.test((el.textContent || '').trim()));
-          if (innerHandles.length === 1) break;
-        }
-        rowCard = rowCard.parentElement;
+      // 往前一行取得顯示名稱
+      let displayName = handle.slice(1);
+      if (i > 0 && !lines[i - 1].startsWith('@') && !noiseRe.test(lines[i - 1]) && lines[i - 1].length <= 45) {
+        displayName = lines[i - 1];
       }
 
-      if (!rowCard || rowCard === mainRoot) continue;
+      // 往後收集屬於該使用者的互動線索（跟隨你、留言/簡介），直到下一個 @handle 區塊
+      let followsYou = false;
+      const bodyParts = [];
+      let j = i + 1;
+      while (j < lines.length) {
+        const cur = lines[j];
+        if (/^@[A-Za-z0-9_]{1,30}$/.test(cur)) break;
+        // 若下一行緊接著 @handle，代表這一行是下一位使用者的顯示名稱，停止收集
+        if (j + 1 < lines.length && /^@[A-Za-z0-9_]{1,30}$/.test(lines[j + 1])) break;
 
-      // 在回覆頁中，排除主推文自身（含目標推文 ID 時間連結）
-      if (detectedMode === 'replies' && config.tweetId !== 'YOUR_TWEET_ID') {
-        const links = Array.from(rowCard.querySelectorAll('a[href]'));
-        if (links.some((a) => (a.getAttribute('href') || '').includes('/status/' + config.tweetId))) {
-          continue;
+        if (/^(跟隨你|Follows you)$/i.test(cur)) {
+          followsYou = true;
+        } else if (!noiseRe.test(cur) && !/^回覆\s*@/i.test(cur)) {
+          bodyParts.push(cur);
         }
+        j++;
       }
 
-      // 收集該卡片內所有葉節點純文字
-      const leafTexts = Array.from(rowCard.querySelectorAll('span, div, time'))
-        .filter((el) => el.childElementCount === 0)
-        .map((el) => (el.textContent || '').trim())
-        .filter(Boolean);
-
-      const handleIdx = leafTexts.findIndex((t) => t.toLowerCase() === key);
-      const displayName = (handleIdx > 0 ? leafTexts[handleIdx - 1] : leafTexts.find((t) => !t.startsWith('@'))) || handle.slice(1);
-      const followsYou = leafTexts.some((t) => /^(跟隨你|Follows you)$/i.test(t));
-
-      // 取得留言或簡介內容（跳過名稱、@handle、按鈕文字與時間）
-      const skipRe = /^(跟隨|跟隨中|回跟|跟隨你|封鎖|已封鎖|Follow|Following|Follow back|Follows you|·|\d+[秒分時天]|[\d,.]+[萬KMB]?)$/i;
-      const bodyParts = leafTexts.filter((t, idx) => idx > handleIdx && !t.startsWith('@') && !skipRe.test(t));
       const bodyText = bodyParts.join(' ').trim();
-
       const prev = collected.get(key) || {
         handle,
         name: displayName,
@@ -1065,6 +1064,7 @@
       if (detectedMode === 'followers' || followsYou) prev.followed = true;
 
       collected.set(key, prev);
+      i = j - 1;
     }
   }
 
